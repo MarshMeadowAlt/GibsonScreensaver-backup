@@ -50,6 +50,21 @@ adb install app/build/outputs/apk/debug/app-debug.apk
 | Phone / tablet (wallpaper) | Long-press home → Wallpapers → Live wallpapers → *Gibson Screensaver* |
 | Android TV | Settings → **Screen saver**, or launch from the app row |
 
+## Documentation
+
+- **[Guides](docs/GUIDES.md)** — install & setup for Windows `.scr`, Android (phone + TV), live wallpaper, Linux/xscreensaver, and self-hosting the web build
+- **[FAQ](docs/FAQ.md)** — provenance, safety, usage, and development questions
+- **[Reverse engineering](docs/REVERSE-ENGINEERING.md)** — what's inside the 2005 binary and how its resources were extracted
+- **[Contributing](CONTRIBUTING.md)** — how to help (especially: author info and new ports)
+
+## Related projects & resources
+
+- **[paulkiernan/gibson-screensaver](https://github.com/paulkiernan/gibson-screensaver)** — from-scratch Rust/wgpu recreation (originally a 2015 port of John Serafino's Irrlicht version); native hosts for macOS/Windows/Linux/web
+- **[XScreenSaver — "Gibson" hack](https://www.jwz.org/xscreensaver/)** — jwz's 2020 recreation, ships with XScreenSaver
+- **[Hackers (1995)](https://www.imdb.com/title/tt0113243/)** — the film the Gibson comes from
+- **Original freeware .scr** — preserved in `original/`; previously distributed via a now-offline project site
+- **Related lineage**: ~2005 Codon4 `.scr` → ~2011 Serafino Irrlicht remake → 2015 paulkiernan port → 2020 jwz XScreenSaver hack → this project's Android/TV/Linux/web ports
+
 ## Provenance
 
 **I did not make the original screensaver and its author is unknown.** It circulated on download sites under the publisher name "Codon4" around 2005. The project site it used to live on is offline/unpublished, so this repo is now its home.
