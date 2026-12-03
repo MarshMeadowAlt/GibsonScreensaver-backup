@@ -1,6 +1,6 @@
-# Gibson Screensaver
+# Gibson Screensaver Reborn
 
-> The supercomputer city from *Hackers* (1995) — the preserved original Windows `.scr`, plus modern ports for Android, Android TV, Linux, and the web.
+> The supercomputer city from *Hackers* (1995) — the preserved original Windows `.scr`, plus **Gibson Screensaver Reborn**: modern ports for Android, Android TV, Linux, and the web.
 
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Android%20%7C%20Android%20TV%20%7C%20Linux%20%7C%20Web-00c8c8)
 ![Status](https://img.shields.io/badge/status-actively%20maintained-brightgreen)
@@ -21,6 +21,8 @@ This repository preserves the rare ~2005 freeware screensaver that recreated tha
 | `docs/` | Reverse-engineering notes on the original binary |
 
 All three renderers share the same constants and nearly identical GLSL — each is a readable spec of the others.
+
+**Every port here is an inspired modern recreation of the original ~2005 freeware `.scr` (author unknown)** — none of them are made by or affiliated with the original author or the film. The original binary is preserved untouched in `original/`.
 
 ## Downloads
 
@@ -46,20 +48,30 @@ adb install app/build/outputs/apk/debug/app-debug.apk
 
 | Platform | How to enable |
 |---|---|
-| Phone / tablet (screensaver) | Settings → Display → **Screen saver** → *Gibson Screensaver* |
-| Phone / tablet (wallpaper) | Long-press home → Wallpapers → Live wallpapers → *Gibson Screensaver* |
-| Android TV | Settings → **Screen saver**, or launch from the app row |
+| Phone / tablet (screensaver) | Settings → Display → **Screen saver** → *Gibson Reborn* |
+| Phone / tablet (wallpaper) | Long-press home → Wallpapers → Live wallpapers → *Gibson Reborn* |
+| Android TV | Settings → **Screen saver**, or launch *Gibson Reborn* from the app row |
 
 ### Android settings & features
 
-Tap **Settings** in the preview app (or the gear in Daydream/wallpaper settings):
+Tap **Settings** in the app (or the gear in Daydream/wallpaper settings):
 
 - **Fly speed** — camera forward speed
+- **Skyline survey** — periodic rise above the city, like the original's flyover moments
+- **Straight flight** — fly a fixed lane with no drifting
 - **Tower density** — how many towers per block
 - **Code scroll speed** — glyph scroll rate on tower faces
 - **Number of pulses** — data pulses streaming down the lanes (0–40)
-- **Skyline survey** — periodic rise above the city, like the original's flyover moments
 - **Themes** — Classic Cyan, Matrix Green, Amber Terminal, Da Vinci Magenta, Ice White — applied live
+- **Brightness** — overall scene brightness
+- **FPS limit** — cap at 30/45/60/90/120 or uncapped (battery saver)
+- **Show FPS** — live frame-rate overlay, like the original's option
+- **Orientation** — auto, portrait, or landscape lock
+- **Graphics quality** — Low/Medium/High/Ultra presets
+- **Render scale** — internal resolution scaling
+- **Anti-aliasing** — MSAA off/2x/4x (EGL auto-fallback)
+- **Distance fog** — toggleable
+- **Built-in updater** — checks GitHub releases and downloads the newest APK
 - **Drag to look around** on touchscreens — camera eases back on release
 
 ## Documentation
@@ -86,8 +98,9 @@ Tap **Settings** in the preview app (or the gear in Daydream/wallpaper settings)
 
 ## Roadmap
 
-- [x] Settings screen (speed, density, palettes — the original had Reflections / Show FPS / Number of Pulses sliders)
-- [ ] Reflections + Show FPS options (the remaining original settings)
+- [x] Settings screen (speed, density, palettes, FPS limit — the original had Reflections / Show FPS / Number of Pulses sliders)
+- [x] Show FPS option (the original had it; ours overlays the live rate)
+- [ ] Reflections (the last remaining original setting)
 - [ ] Intersection turns / multi-lane camera paths
 - [ ] Da Vinci virus mode (towers going dark, one by one)
 - [ ] Optional CRT scanline pass

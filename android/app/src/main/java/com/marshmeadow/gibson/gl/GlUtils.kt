@@ -48,7 +48,22 @@ object GlUtils {
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, wrap)
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, wrap)
         GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, bitmap, 0)
-        if (tile) GLES20.glGenerateMipmap(GLES20.GL_TEXTURE_2D)
+        if (tile) {
+            GLES20.glGenerateMipmap(GLES20.GL_TEXTURE_2D)
+            // anisotropic filtering keeps grazing-angle faces sharp instead
+            // of streaking (GL_EXT_texture_filter_anisotropic, near-universal)
+            val buf = java.nio.ByteBuffer.allocateDirect(4)
+                .order(java.nio.ByteOrder.nativeOrder()).asFloatBuffer()
+            GLES20.glGetFloatv(0x84FF, buf) // GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT
+            buf.rewind()
+            val max = buf.get()
+            if (max > 1f) {
+                GLES20.glTexParameterf(
+                    GLES20.GL_TEXTURE_2D, 0x84FE, // GL_TEXTURE_MAX_ANISOTROPY_EXT
+                    minOf(max, 16f),
+                )
+            }
+        }
         return ids[0]
     }
 }

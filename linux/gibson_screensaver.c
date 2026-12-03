@@ -1,5 +1,9 @@
 /*
- * Gibson Screensaver — Linux port (X11 + GLX + fixed-function or shaders?)
+ * Gibson Screensaver — Linux port (X11 + GLX + OpenGL 2.1)
+ *
+ * An inspired modern recreation of the original ~2005 freeware Windows
+ * screensaver "Gibson.Screen.Saver.scr" (author unknown). Not affiliated
+ * with the original author or the film Hackers.
  *
  * OpenGL 2.1 shaders, same renderer as the Android and web ports:
  * translucent code-towers on a circuit board, camera flying at street level.
@@ -26,11 +30,25 @@
 #define ROWS 60
 #define CELL 3.0f
 #define DEPTH (ROWS * CELL)
-#define SPEED 9.0f
-#define DENSITY 0.55f
-#define SCROLL 0.35f
-#define PULSES 18
 #define STRIDE_F 8 /* floats per vertex: pos3 uv2 param3 */
+#define MAXPULSES 40
+
+/* tunables — CLI flags below, same settings as the Android port */
+static float opt_speed = 9.0f, opt_density = 0.55f, opt_scroll = 0.35f;
+static float opt_bright = 1.0f, opt_fog = 1.0f;
+static int opt_pulses = 18, opt_survey = 1, opt_theme = 0, opt_fps = 0;
+
+/* theme palettes — must match THEMES in the Android port */
+static const float THEMES[5][4][3] = {
+    {{.05f,.72f,.82f},{.25f,.95f,1.0f},{1,1,1},{.15f,.9f,1.0f}},
+    {{.05f,.55f,.15f},{.35f,1,.45f},{.7f,1,.7f},{.3f,1,.5f}},
+    {{.8f,.45f,.08f},{1,.8f,.3f},{1,.85f,.6f},{1,.75f,.25f}},
+    {{.65f,.15f,.5f},{1,.4f,.8f},{.9f,.7f,1},{1,.35f,.8f}},
+    {{.5f,.6f,.72f},{.9f,.97f,1},{.8f,.9f,1},{.7f,.9f,1}},
+};
+static const char *THEME_NAMES[] = {
+    "cyan", "green", "amber", "magenta", "white"
+};
 
 static unsigned int seed = 1995;
 static float frand(void) { seed = seed * 1103515245u + 12345u; return (seed & 0x7fffffff) / (float)0x7fffffff; }
@@ -70,11 +88,11 @@ static void face(const float *c, float u0, float scroll, float shade, float tint
 static void build_city(void) {
     for (int x = 0; x < COLS; x++) {
         for (int z = 0; z < ROWS; z++) {
-            if (lane_is_clear(x) || frand() > DENSITY) continue;
+            if (lane_is_clear(x) || frand() > opt_density) continue;
             float w = CELL * (0.45f + frand() * 0.35f), d = CELL * (0.45f + frand() * 0.35f);
             float h = frand() < 0.07f ? CELL * (2.2f + frand() * 1.8f) : CELL * (0.35f + frand() * 1.7f);
             float px = x * CELL + CELL / 2.0f, pz = z * CELL + CELL / 2.0f;
-            float scroll = SCROLL * (0.6f + frand() * 0.9f), tint = 0.55f + frand() * 0.45f;
+            float scroll = opt_scroll * (0.6f + frand() * 0.9f), tint = 0.55f + frand() * 0.45f;
             float u = (frand() < 0.5f ? 0.0f : 0.5f) + frand() * 0.2f;
             float vl = h / CELL * 0.6f;
             float x0 = px - w/2, x1 = px + w/2, z0 = pz - d/2, z1 = pz + d/2;
@@ -180,29 +198,30 @@ static GLuint link_prog(const char *vs, const char *fs) {
 
 static const char *CITY_VERT =
 "uniform mat4 uVP; uniform vec3 uCam; uniform float uTime; uniform float uDepth;\n"
+"uniform float uFog; uniform vec3 uTintLo; uniform vec3 uTintHi;\n"
 "attribute vec3 aPos; attribute vec2 aUV; attribute vec3 aParam;\n"
 "varying vec2 vUV; varying vec3 vParam; varying vec3 vTint; varying float vFog;\n"
 "void main(){ vec3 p=aPos; if(aParam.y>-1.5) p.z=uCam.z+mod(aPos.z-uCam.z,uDepth);\n"
 " gl_Position=uVP*vec4(p,1.0); vUV=vec2(aUV.x,aUV.y-uTime*aParam.x);\n"
-" vParam=aParam; vTint=mix(vec3(0.05,0.72,0.82),vec3(0.25,0.95,1.0),aParam.z);\n"
-" float d=p.z-uCam.z; vFog=exp(-d*d*0.00028); }\n";
+" vParam=aParam; vTint=mix(uTintLo,uTintHi,aParam.z);\n"
+" float d=p.z-uCam.z; vFog=exp(-d*d*uFog); }\n";
 static const char *CITY_FRAG =
-"precision mediump float; uniform sampler2D uTex;\n"
+"precision mediump float; uniform sampler2D uTex; uniform vec3 uFloor; uniform float uBright;\n"
 "varying vec2 vUV; varying vec3 vParam; varying vec3 vTint; varying float vFog;\n"
 "void main(){ vec4 c;\n"
-" if(vParam.y<-1.5){ vec3 t=texture2D(uTex,vUV).rgb; c=vec4(t*0.8+vec3(0.004,0.012,0.03),1.0);}\n"
+" if(vParam.y<-1.5){ vec3 t=texture2D(uTex,vUV).rgb; c=vec4(t*0.8*uFloor+vec3(0.004,0.012,0.03),1.0);}\n"
 " else if(vParam.y<-0.5){ vec3 tt=texture2D(uTex,vec2(fract(vUV.x),fract(vUV.y))).rgb;\n"
 "  c=vec4(vTint*(0.22+dot(tt,vec3(0.4))*0.5),0.92);}\n"
 " else{ vec4 t=texture2D(uTex,vec2(fract(vUV.x),fract(vUV.y)));\n"
 "  float l=dot(t.rgb,vec3(0.3,0.6,0.1));\n"
 "  c=vec4(vTint*(0.30+l*1.9)*vParam.y+t.rgb*0.9,0.72+l*0.26);}\n"
-" c.rgb=mix(vec3(0.012,0.03,0.07),c.rgb,clamp(vFog,0.0,1.0)); gl_FragColor=c;}\n";
+" c.rgb=mix(vec3(0.012,0.03,0.07),c.rgb,clamp(vFog,0.0,1.0)); c.rgb*=uBright; gl_FragColor=c;}\n";
 static const char *PULSE_VERT =
 "uniform mat4 uVP; attribute vec3 aPos; attribute float aGlow; varying float vGlow;\n"
 "void main(){ vGlow=aGlow; gl_Position=uVP*vec4(aPos,1.0); }\n";
 static const char *PULSE_FRAG =
-"precision mediump float; varying float vGlow;\n"
-"void main(){ gl_FragColor=vec4(0.15,0.9,1.0,vGlow); }\n";
+"precision mediump float; uniform vec3 uPulse; uniform float uBright; varying float vGlow;\n"
+"void main(){ gl_FragColor=vec4(uPulse*uBright,vGlow); }\n";
 
 /* --------------------------------------------------------------- mat4 */
 
@@ -231,14 +250,14 @@ static void mul(float *o, const float *a, const float *b) {
 /* ---------------------------------------------------------------- pulse */
 
 typedef struct { int lane; float z, v, len; } Pulse;
-static Pulse pulses[PULSES];
+static Pulse pulses[MAXPULSES];
 static float camZ;
 
 static void pulse_reset(Pulse *p, int anywhere) {
     p->lane = 10 + 4 * (int)(frand() * 4);
     p->len = CELL * (0.6f + frand());
     p->z = anywhere ? frand() * DEPTH : camZ - p->len;
-    p->v = SPEED * (1.4f + frand() * 1.8f);
+    p->v = opt_speed * (1.4f + frand() * 1.8f);
 }
 
 /* ------------------------------------------------------------------ app */
@@ -255,11 +274,50 @@ static double now_sec(void) {
     return ts.tv_sec + ts.tv_nsec / 1e9;
 }
 
+static void usage(const char *prog) {
+    printf("Gibson Screensaver Reborn — Linux port\n"
+           "inspired port of the original ~2005 Windows .scr (author unknown)\n\n"
+           "usage: %s [options]\n"
+           "  --window-id <id>   render into an existing window (xscreensaver)\n"
+           "  --speed <2-25>     fly speed (default 9)\n"
+           "  --density <20-90>  tower density %% (default 55)\n"
+           "  --scroll <5-100>   code scroll speed %% (default 35)\n"
+           "  --pulses <0-40>    data pulses (default 18)\n"
+           "  --brightness <50-200>  brightness %% (default 100)\n"
+           "  --fps <0|30|60|90|120>  frame-rate cap, 0=uncapped (default 0)\n"
+           "  --theme <name>     cyan|green|amber|magenta|white\n"
+           "  --no-survey        disable the periodic skyline flyover\n"
+           "  --no-fog           disable distance fog\n"
+           "  --straight         disable lane drifting\n"
+           "  --help             this text\n", prog);
+}
+
 int main(int argc, char **argv) {
     Window target = 0;
-    for (int i = 1; i < argc; i++)
-        if ((!strcmp(argv[i], "-window-id") || !strcmp(argv[i], "--window-id")) && i + 1 < argc)
+    int straight = 0;
+    for (int i = 1; i < argc; i++) {
+        const char *a = argv[i];
+        #define ARGV(v) ((i + 1 < argc) ? argv[++i] : (v))
+        if ((!strcmp(a, "-window-id") || !strcmp(a, "--window-id")) && i + 1 < argc)
             target = (Window)strtoul(argv[++i], NULL, 0);
+        else if (!strcmp(a, "--speed") && i + 1 < argc)   opt_speed = atof(ARGV("9"));
+        else if (!strcmp(a, "--density") && i + 1 < argc) opt_density = atof(ARGV("55")) / 100.f;
+        else if (!strcmp(a, "--scroll") && i + 1 < argc)  opt_scroll = atof(ARGV("35")) / 100.f;
+        else if (!strcmp(a, "--pulses") && i + 1 < argc)  opt_pulses = atoi(ARGV("18"));
+        else if (!strcmp(a, "--brightness") && i + 1 < argc) opt_bright = atof(ARGV("100")) / 100.f;
+        else if (!strcmp(a, "--fps") && i + 1 < argc)     opt_fps = atoi(ARGV("0"));
+        else if (!strcmp(a, "--theme") && i + 1 < argc) {
+            const char *t = ARGV("cyan");
+            for (int j = 0; j < 5; j++) if (!strcmp(t, THEME_NAMES[j])) opt_theme = j;
+        }
+        else if (!strcmp(a, "--no-survey"))  opt_survey = 0;
+        else if (!strcmp(a, "--no-fog"))     opt_fog = 0;
+        else if (!strcmp(a, "--straight"))   straight = 1;
+        else if (!strcmp(a, "--help") || !strcmp(a, "-h")) { usage(argv[0]); return 0; }
+        #undef ARGV
+    }
+    if (opt_pulses < 0) opt_pulses = 0;
+    if (opt_pulses > MAXPULSES) opt_pulses = MAXPULSES;
 
     dpy = XOpenDisplay(NULL);
     if (!dpy) die("cannot open display");
@@ -273,7 +331,7 @@ int main(int argc, char **argv) {
         Window root = RootWindow(dpy, screen);
         win = XCreateWindow(dpy, root, 0, 0, DisplayWidth(dpy, screen), DisplayHeight(dpy, screen),
                             0, vi->depth, InputOutput, vi->visual, 0, NULL);
-        XStoreName(dpy, win, "Gibson Screensaver");
+        XStoreName(dpy, win, "Gibson Screensaver Reborn");
         Atom state = XInternAtom(dpy, "_NET_WM_STATE_FULLSCREEN", False);
         XChangeProperty(dpy, win, XInternAtom(dpy, "_NET_WM_STATE", False),
                         XA_ATOM, 32, PropModeReplace, (unsigned char *)&state, 1);
@@ -318,9 +376,10 @@ int main(int argc, char **argv) {
     int width = wa.width > 0 ? wa.width : 1920, height = wa.height > 0 ? wa.height : 1080;
 
     seed = 1995;
-    for (int i = 0; i < PULSES; i++) pulse_reset(&pulses[i], 1);
+    for (int i = 0; i < MAXPULSES; i++) pulse_reset(&pulses[i], 1);
 
     float lane_x = lane_center(14), lane_target = lane_x, next_shift = 8;
+    float survey_phase = -1, next_survey = 20;
     double last = now_sec();
     float time = 0;
     int running = 1;
@@ -338,27 +397,49 @@ int main(int argc, char **argv) {
         float dt = (float)(now - last); last = now;
         if (dt > 0.1f) dt = 0.1f;
         time += dt;
-        camZ += SPEED * dt;
+        camZ += opt_speed * dt;
         if (camZ > DEPTH * 4) camZ -= DEPTH * 4;
         lane_x += (lane_target - lane_x) * dt * 0.6f;
-        if (time > next_shift) {
+        if (!straight && time > next_shift) {
             next_shift = time + 6 + frand() * 8;
             lane_target = lane_center(10 + 4 * (int)(frand() * 4));
         }
 
+        /* skyline survey — periodic rise above the city, like the original */
+        if (opt_survey && time > next_survey) {
+            survey_phase = 0;
+            next_survey = time + 30 + frand() * 20;
+        }
+        if (survey_phase >= 0) {
+            survey_phase += dt / 11.0f;
+            if (survey_phase >= 1) survey_phase = -1;
+        }
+        float s = survey_phase < 0 ? 0 :
+            survey_phase < 0.27f ? survey_phase / 0.27f :
+            survey_phase > 0.73f ? (1 - survey_phase) / 0.27f : 1;
+        s = s * s * (3 - 2 * s);
+
         float proj[16], view[16], vp[16];
         perspective(proj, 62, (float)width / height, 0.5f, DEPTH * 1.2f);
-        float camY = CELL * 1.6f;
+        float camY = CELL * (1.6f + 6.4f * s);
         look_at(view, lane_x, camY, camZ,
-                lane_x + (lane_target - lane_x) * 0.4f, camY - CELL * 0.55f, camZ + CELL * 4.0f);
+                lane_x + (lane_target - lane_x) * 0.4f,
+                camY - CELL * (0.55f + 0.65f * s),
+                camZ + CELL * (4.0f + 14.0f * s));
         mul(vp, proj, view);
 
         glClearColor(0.012f, 0.03f, 0.07f, 1);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-        for (int i = 0; i < PULSES; i++) { pulses[i].z += pulses[i].v * dt; if (pulses[i].z > camZ + DEPTH) pulse_reset(&pulses[i], 0); }
+        for (int i = 0; i < opt_pulses; i++) { pulses[i].z += pulses[i].v * dt; if (pulses[i].z > camZ + DEPTH) pulse_reset(&pulses[i], 0); }
 
         glUseProgram(city_prog);
+        const float (*th)[3] = THEMES[opt_theme];
+        glUniform1f(glGetUniformLocation(city_prog, "uFog"), opt_fog ? 0.00018f : 0);
+        glUniform3f(glGetUniformLocation(city_prog, "uTintLo"), th[0][0], th[0][1], th[0][2]);
+        glUniform3f(glGetUniformLocation(city_prog, "uTintHi"), th[1][0], th[1][1], th[1][2]);
+        glUniform3f(glGetUniformLocation(city_prog, "uFloor"), th[2][0], th[2][1], th[2][2]);
+        glUniform1f(glGetUniformLocation(city_prog, "uBright"), opt_bright);
         fi = 0;
         { float z0 = camZ - CELL * 4.0f, z1 = camZ + DEPTH;
           float v0 = z0 / (CELL * 4.0f), v1 = z1 / (CELL * 4.0f);
@@ -382,16 +463,18 @@ int main(int argc, char **argv) {
         glUniform1i(uTex, 0);
         glUniform1f(uTime, time);
         glDepthMask(GL_FALSE);
+        glEnable(GL_CULL_FACE);
         glVertexAttribPointer(aPos, 3, GL_FLOAT, GL_FALSE, STRIDE_F * 4, verts);
         glVertexAttribPointer(aUV, 2, GL_FLOAT, GL_FALSE, STRIDE_F * 4, verts + 3);
         glVertexAttribPointer(aParam, 3, GL_FLOAT, GL_FALSE, STRIDE_F * 4, verts + 5);
         glDrawElements(GL_TRIANGLES, (GLsizei)idx_len, GL_UNSIGNED_SHORT, indices);
+        glDisable(GL_CULL_FACE);
         glDepthMask(GL_TRUE);
 
         /* pulses */
-        float pv[PULSES * 6 * 4];
+        float pv[MAXPULSES * 6 * 4];
         int pi = 0;
-        for (int i = 0; i < PULSES; i++) {
+        for (int i = 0; i < opt_pulses; i++) {
             float cx = lane_center(pulses[i].lane), hw = CELL * 0.12f;
             #define PV(x,z,e) do{ float dz_=(z)-camZ; float f_=(dz_/(CELL*3.f)); if(f_<0)f_=0; if(f_>1)f_=1; \
                 float ff_=(dz_/DEPTH); if(ff_<0)ff_=0; if(ff_>1)ff_=1; f_*=(1.f-ff_*0.5f); \
@@ -401,17 +484,26 @@ int main(int argc, char **argv) {
         }
         glUseProgram(pulse_prog);
         glUniformMatrix4fv(pVP, 1, GL_FALSE, vp);
+        glUniform3f(glGetUniformLocation(pulse_prog, "uPulse"), th[3][0], th[3][1], th[3][2]);
+        glUniform1f(glGetUniformLocation(pulse_prog, "uBright"), opt_bright);
         glVertexAttribPointer(pPos, 3, GL_FLOAT, GL_FALSE, 16, pv);
         glVertexAttribPointer(pGlow, 1, GL_FLOAT, GL_FALSE, 16, pv + 3);
         glEnableVertexAttribArray(pPos); glEnableVertexAttribArray(pGlow);
         glBlendFunc(GL_SRC_ALPHA, GL_ONE);
         glDepthMask(GL_FALSE);
-        glDrawArrays(GL_TRIANGLES, 0, PULSES * 6);
+        glDrawArrays(GL_TRIANGLES, 0, opt_pulses * 6);
         glDepthMask(GL_TRUE);
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
         glXSwapBuffers(dpy, win);
-        usleep(1000);
+        if (opt_fps > 0) {
+            double elapsed = now_sec() - now;
+            long target_us = 1000000L / opt_fps;
+            long sleep_us = target_us - (long)(elapsed * 1000000);
+            if (sleep_us > 0) usleep((useconds_t)sleep_us);
+        } else {
+            usleep(1000);
+        }
     }
 
     glXDestroyContext(dpy, glx);

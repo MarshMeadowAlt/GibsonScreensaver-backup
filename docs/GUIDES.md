@@ -15,7 +15,7 @@
 ## Guide: Android screensaver (Daydream)
 
 1. Install the APK from Releases (or build it — see README).
-2. Settings → Display → **Screen saver** → choose *Gibson Screensaver*.
+2. Settings → Display → **Screen saver** → choose *Gibson Reborn*.
 3. To trigger it manually: Settings → Screen saver → *Start now*.
 
 Samsung: Settings → Display → Screen saver (under Advanced features on
@@ -24,14 +24,14 @@ some models). Stock Android: Settings → Display → Screen saver.
 ## Guide: Android TV
 
 1. Sideload the APK (`adb install app-debug.apk` works from a PC).
-2. Settings → Device Preferences → Screen saver → *Gibson Screensaver*.
+2. Settings → Device Preferences → Screen saver → *Gibson Reborn*.
 3. Or launch it directly — the app has a leanback launcher entry and
    appears in the TV app row.
 
 ## Guide: live wallpaper
 
 1. Long-press your home screen → Wallpapers → Live wallpapers.
-2. Pick *Gibson Screensaver* → Set wallpaper.
+2. Pick *Gibson Reborn* → Set wallpaper.
 
 ## Guide: Linux / xscreensaver
 

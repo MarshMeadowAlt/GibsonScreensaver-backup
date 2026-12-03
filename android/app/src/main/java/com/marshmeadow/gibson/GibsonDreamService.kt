@@ -21,8 +21,16 @@ class GibsonDreamService : DreamService() {
 
         glView = GLSurfaceView(this).apply {
             setEGLContextClientVersion(2)
-            setEGLConfigChooser(8, 8, 8, 0, 16, 0)
+            setEGLConfigChooser(com.marshmeadow.gibson.gl.GlConfig(GibsonSettings.msaa(context)))
             setRenderer(GibsonRenderer(context))
+            val scale = GibsonSettings.renderScale(context)
+            if (scale < 1f) {
+                val dm = resources.displayMetrics
+                holder.setFixedSize(
+                    (dm.widthPixels * scale).toInt(),
+                    (dm.heightPixels * scale).toInt(),
+                )
+            }
             setOnClickListener { finish() }
         }
         setContentView(glView)

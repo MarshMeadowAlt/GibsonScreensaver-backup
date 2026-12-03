@@ -25,11 +25,25 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        requestedOrientation = when (GibsonSettings.orientation(this)) {
+            1 -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            2 -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+            else -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
+
         val renderer = GibsonRenderer(this)
         glView = GLSurfaceView(this).apply {
             setEGLContextClientVersion(2)
-            setEGLConfigChooser(8, 8, 8, 0, 16, 0)
+            setEGLConfigChooser(com.marshmeadow.gibson.gl.GlConfig(GibsonSettings.msaa(context)))
             setRenderer(renderer)
+            val scale = GibsonSettings.renderScale(context)
+            if (scale < 1f) {
+                val dm = resources.displayMetrics
+                holder.setFixedSize(
+                    (dm.widthPixels * scale).toInt(),
+                    (dm.heightPixels * scale).toInt(),
+                )
+            }
         }
 
         // drag to look around; camera eases back on release
@@ -67,8 +81,17 @@ class MainActivity : Activity() {
                 startActivity(Intent(this@MainActivity, SettingsActivity::class.java))
             }
         }
+        val fpsView = TextView(this).apply {
+            setTextColor(0xDD59F3FF.toInt())
+            textSize = 12f
+            setPadding(24, 20, 0, 0)
+            visibility = if (GibsonSettings.showFps(this@MainActivity)) android.view.View.VISIBLE else android.view.View.GONE
+        }
+        renderer.onFps = { f -> runOnUiThread { fpsView.text = "$f fps" } }
+
         val root = FrameLayout(this).apply {
             addView(glView)
+            addView(fpsView)
             addView(
                 hint,
                 FrameLayout.LayoutParams(

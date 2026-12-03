@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Gibson Screensaver</string>
-    <string name="wallpaper_label">Gibson Screensaver</string>
+    <string name="app_name">Gibson Reborn</string>
+    <string name="wallpaper_label">Gibson Reborn</string>
     <string name="wallpaper_description">The supercomputer city from Hackers (1995), as a live wallpaper.</string>
     <string name="preview_hint">Tap once to hide this overlay</string>
     <string name="settings_title">Gibson Screensaver settings</string>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gibson Screensaver — Web</title>
+<title>Gibson Screensaver Reborn — Web</title>
 <style>
   html, body { margin: 0; height: 100%; background: #03070f; overflow: hidden; }
   canvas { display: block; width: 100%; height: 100%; }
@@ -13,23 +13,86 @@
     background: rgba(0,0,0,.4); padding: 8px 16px; border-radius: 4px;
     transition: opacity 1.2s; pointer-events: none;
   }
+  #credit {
+    position: fixed; bottom: 6px; right: 10px;
+    color: rgba(159, 251, 255, .35); font: 11px monospace;
+    pointer-events: none;
+  }
+  #gear {
+    position: fixed; top: 14px; right: 16px;
+    color: rgba(159, 251, 255, .8); font: 20px monospace;
+    cursor: pointer; background: rgba(0,0,0,.4); padding: 6px 10px;
+    border-radius: 4px; user-select: none;
+  }
+  #panel {
+    position: fixed; top: 56px; right: 14px; width: 240px; display: none;
+    background: rgba(6, 16, 24, .92); border: 1px solid #1e3a45;
+    border-radius: 10px; padding: 14px 16px; font: 12px monospace;
+    color: #d8faff; max-height: 80vh; overflow-y: auto;
+  }
+  #panel h3 { color: #59f3ff; font-size: 12px; letter-spacing: .2em; margin: 10px 0 4px; }
+  #panel label { display: block; margin-top: 8px; color: #d8faff; }
+  #panel .val { color: #59f3ff; float: right; }
+  #panel input[type=range] { width: 100%; accent-color: #59f3ff; }
+  #panel .dots { display: flex; gap: 8px; margin-top: 6px; }
+  #panel .dot {
+    width: 22px; height: 22px; border-radius: 50%; cursor: pointer;
+    border: 2px solid transparent;
+  }
+  #panel .dot.sel { border-color: #9ffbff; }
+  #panel .note { color: #7fb3c4; font-size: 10px; margin-top: 12px; line-height: 1.5; }
+  #panel a { color: #59f3ff; }
+  #panel .reset { color: #2e7a8c; cursor: pointer; margin-top: 10px; text-align: center; letter-spacing: .2em; }
 </style>
 </head>
 <body>
 <canvas id="gl"></canvas>
 <div id="hint">the gibson &mdash; hackers (1995)</div>
+<div id="credit">inspired port of the original ~2005 Gibson Screen Saver (author unknown)</div>
+<div id="gear">&#9881;</div>
+<div id="panel">
+  <h3>FLIGHT</h3>
+  <label>Fly speed <span class="val" id="v_speed"></span><input type="range" id="s_speed" min="2" max="25" step="1"></label>
+  <label><input type="checkbox" id="c_survey" checked> Skyline survey (flyover)</label>
+  <h3>CITY</h3>
+  <label>Tower density <span class="val" id="v_density"></span><input type="range" id="s_density" min="20" max="90" step="1"></label>
+  <label>Code scroll <span class="val" id="v_scroll"></span><input type="range" id="s_scroll" min="5" max="100" step="1"></label>
+  <label>Pulses <span class="val" id="v_pulses"></span><input type="range" id="s_pulses" min="0" max="40" step="1"></label>
+  <h3>DISPLAY</h3>
+  <label>Brightness <span class="val" id="v_bright"></span><input type="range" id="s_bright" min="50" max="200" step="5"></label>
+  <label><input type="checkbox" id="c_fog" checked> Distance fog</label>
+  <h3>THEME</h3>
+  <div class="dots" id="themedots"></div>
+  <div class="reset" id="reset">RESET TO DEFAULTS</div>
+  <div class="note">
+    Inspired port of the original ~2005 Windows .scr (author unknown).<br>
+    Also check it out on <b>Windows</b>, <b>Linux</b> &amp; <b>Android mobile/TV</b>:<br>
+    <a href="https://github.com/MarshMeadow/GibsonScreensaver" target="_blank" rel="noopener">github.com/MarshMeadow/GibsonScreensaver</a>
+  </div>
+</div>
 <script>
 'use strict';
 /* ============================================================
-   Gibson Screensaver — WebGL port
+   Gibson Screensaver Reborn — WebGL port
    Translucent code-towers on a circuit board, flown at street
    level. Uses the textures extracted from the original 2005
    Windows .scr (see ../original/extracted/).
    ============================================================ */
 
 const COLS = 32, ROWS = 60, CELL = 3.0, DEPTH = ROWS * CELL;
-const SPEED = 9, DENSITY = 0.55, SCROLL = 0.35;
-const PULSES = 18;
+let SPEED = 9, DENSITY = 0.55, SCROLL = 0.35;
+let BRIGHT = 1.0, FOGON = true, SURVEY = true, THEME = 0;
+const MAXPULSES = 40;
+let activePulses = 18;
+
+// same palettes as the Android port
+const THEMES = [
+  { name: 'Classic Cyan',    lo: [.05,.72,.82], hi: [.25,.95,1.0],  floor: [1.0,1.0,1.0], pulse: [.15,.9,1.0] },
+  { name: 'Matrix Green',    lo: [.05,.55,.15], hi: [.35,1.0,.45],  floor: [.7,1.0,.7],   pulse: [.3,1.0,.5]  },
+  { name: 'Amber Terminal',  lo: [.8,.45,.08],  hi: [1.0,.8,.3],    floor: [1.0,.85,.6],  pulse: [1.0,.75,.25] },
+  { name: 'Da Vinci Magenta',lo: [.65,.15,.5],  hi: [1.0,.4,.8],    floor: [.9,.7,1.0],   pulse: [1.0,.35,.8] },
+  { name: 'Ice White',       lo: [.5,.6,.72],   hi: [.9,.97,1.0],   floor: [.8,.9,1.0],   pulse: [.7,.9,1.0] },
+];
 
 // deterministic rng (same seed as the other ports)
 let seed = 1995;
@@ -41,6 +104,7 @@ const laneCenter  = c => c * CELL + CELL / 2;
 // ------------------------------------------------------------- shaders
 const CITY_VERT = `
 uniform mat4 uVP; uniform vec3 uCam; uniform float uTime; uniform float uDepth;
+uniform float uFog; uniform vec3 uTintLo; uniform vec3 uTintHi;
 attribute vec3 aPos; attribute vec2 aUV; attribute vec3 aParam;
 varying vec2 vUV; varying vec3 vParam; varying vec3 vTint; varying float vFog;
 void main() {
@@ -49,20 +113,20 @@ void main() {
   gl_Position = uVP * vec4(p, 1.0);
   vUV = vec2(aUV.x, aUV.y - uTime * aParam.x);
   vParam = aParam;
-  vTint = mix(vec3(0.05,0.72,0.82), vec3(0.25,0.95,1.0), aParam.z);
+  vTint = mix(uTintLo, uTintHi, aParam.z);
   float dist = p.z - uCam.z;
-  vFog = exp(-dist * dist * 0.00028);
+  vFog = exp(-dist * dist * uFog);
 }`;
 
 const CITY_FRAG = `
 precision mediump float;
-uniform sampler2D uTex;
+uniform sampler2D uTex; uniform vec3 uFloor; uniform float uBright;
 varying vec2 vUV; varying vec3 vParam; varying vec3 vTint; varying float vFog;
 void main() {
   vec4 c;
   if (vParam.y < -1.5) {
     vec3 t = texture2D(uTex, vUV).rgb;
-    c = vec4(t * 0.8 + vec3(0.004,0.012,0.03), 1.0);
+    c = vec4(t * 0.8 * uFloor + vec3(0.004,0.012,0.03), 1.0);
   } else if (vParam.y < -0.5) {
     vec3 tt = texture2D(uTex, vec2(fract(vUV.x), fract(vUV.y))).rgb;
     c = vec4(vTint * (0.22 + dot(tt, vec3(0.4)) * 0.5), 0.92);
@@ -72,6 +136,7 @@ void main() {
     c = vec4(vTint * (0.30 + lum * 1.9) * vParam.y + tex.rgb * 0.9, 0.72 + lum * 0.26);
   }
   c.rgb = mix(vec3(0.012,0.03,0.07), c.rgb, clamp(vFog, 0.0, 1.0));
+  c.rgb *= uBright;
   gl_FragColor = c;
 }`;
 
@@ -80,8 +145,8 @@ uniform mat4 uVP; attribute vec3 aPos; attribute float aGlow; varying float vGlo
 void main() { vGlow = aGlow; gl_Position = uVP * vec4(aPos, 1.0); }`;
 
 const PULSE_FRAG = `
-precision mediump float; varying float vGlow;
-void main() { gl_FragColor = vec4(0.15, 0.9, 1.0, vGlow); }`;
+precision mediump float; uniform vec3 uPulse; uniform float uBright; varying float vGlow;
+void main() { gl_FragColor = vec4(uPulse * uBright, vGlow); }`;
 
 // --------------------------------------------------------------- helpers
 function compile(gl, type, src) {
@@ -130,8 +195,9 @@ function mul(a, b) {
 }
 
 // ------------------------------------------------------------------ city
-const verts = [], idx = [];
-(function buildCity() {
+let verts = [], idx = [];
+function buildCity() {
+  verts = []; idx = [];
   let base = 0;
   const face = (corners, u0, scroll, shade, tint, vLen) => {
     const uv = [u0,0, u0+0.28,0, u0+0.28,vLen, u0,vLen];
@@ -155,7 +221,8 @@ const verts = [], idx = [];
     face([x1,0,z1, x1,0,z0, x1,h,z0, x1,h,z1], u, scroll, 0.78, tint, vLen);
     face([x0,h,z1, x1,h,z1, x1,h,z0, x0,h,z0], 0, 0, -1, tint, 1);
   }
-})();
+}
+buildCity();
 
 // floor quad follows the camera (param.y = -2 marks "textured solid");
 // rebuilt every frame so it never slides or collapses under the wrap
@@ -169,7 +236,7 @@ function buildFloor(z0, z1) {
   v(0,z0,0,v0); v(fw,z1,ur,v1); v(0,z1,0,v1);
 }
 
-const pulses = Array.from({length: PULSES}, () => ({ lane:0, z:0, v:0, len:0 }));
+const pulses = Array.from({length: MAXPULSES}, () => ({ lane:0, z:0, v:0, len:0 }));
 function resetPulse(p, anywhere) {
   p.lane = 10 + 4 * Math.floor(rng() * 4);
   p.len = CELL * (0.6 + rng());
@@ -196,11 +263,14 @@ const pGlow = gl.getAttribLocation(pulseProg, 'aGlow');
 const pVP = gl.getUniformLocation(pulseProg, 'uVP');
 
 const cityVB = gl.createBuffer();
-gl.bindBuffer(gl.ARRAY_BUFFER, cityVB);
-gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
 const cityIB = gl.createBuffer();
-gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, cityIB);
-gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW);
+function uploadCity() {
+  gl.bindBuffer(gl.ARRAY_BUFFER, cityVB);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, cityIB);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW);
+}
+uploadCity();
 const floorVB = gl.createBuffer();
 gl.bindBuffer(gl.ARRAY_BUFFER, floorVB);
 gl.bufferData(gl.ARRAY_BUFFER, floorVerts, gl.DYNAMIC_DRAW);
@@ -244,6 +314,9 @@ let assetsReady = false;
 // ------------------------------------------------------------------ loop
 let camZ = 0, laneX = laneCenter(14), laneTarget = laneX, nextShift = 8;
 let last = 0, time = 0;
+let surveyPhase = -1, nextSurveyAt = 20;
+
+const smooth = t => Math.min(Math.max(t * t * (3 - 2 * t), 0), 1);
 
 function frame(ts) {
   const dt = Math.min((ts - last) / 1000 || 0.016, 0.1);
@@ -256,16 +329,31 @@ function frame(ts) {
     laneTarget = laneCenter(10 + 4 * Math.floor(rng() * 4));
   }
 
+  // skyline survey — periodic rise above the city, like the original
+  if (SURVEY && time > nextSurveyAt) {
+    surveyPhase = 0;
+    nextSurveyAt = time + 30 + rng() * 20;
+  }
+  if (surveyPhase >= 0) {
+    surveyPhase += dt / 11;
+    if (surveyPhase >= 1) surveyPhase = -1;
+  }
+  const s = surveyPhase < 0 ? 0 :
+    surveyPhase < 0.27 ? smooth(surveyPhase / 0.27) :
+    surveyPhase > 0.73 ? smooth((1 - surveyPhase) / 0.27) : 1;
+
   const w = canvas.clientWidth, h = canvas.clientHeight;
   if (canvas.width !== w || canvas.height !== h) {
     canvas.width = w; canvas.height = h;
     gl.viewport(0, 0, w, h);
   }
 
-  const camY = CELL * 1.6;
+  const camY = CELL * (1.6 + 6.4 * s);
   const proj = perspective(62, w / h, 0.5, DEPTH * 1.2);
   const view = lookAt(laneX, camY, camZ,
-                      laneX + (laneTarget - laneX) * 0.4, camY - CELL * 0.55, camZ + CELL * 4);
+                      laneX + (laneTarget - laneX) * 0.4,
+                      camY - CELL * (0.55 + 0.65 * s),
+                      camZ + CELL * (4 + 14 * s));
   const vp = mul(proj, view);
 
   gl.clearColor(0.012, 0.03, 0.07, 1);
@@ -275,10 +363,16 @@ function frame(ts) {
 
   pulses.forEach(p => { p.z += p.v * dt; if (p.z > camZ + DEPTH) resetPulse(p, false); });
 
+  const th = THEMES[THEME];
   gl.useProgram(cityProg);
   gl.uniformMatrix4fv(uVP, false, vp);
   gl.uniform3f(uCam, laneX, 0, camZ);
   gl.uniform1f(gl.getUniformLocation(cityProg, 'uDepth'), DEPTH);
+  gl.uniform1f(gl.getUniformLocation(cityProg, 'uFog'), FOGON ? 0.00018 : 0);
+  gl.uniform3f(gl.getUniformLocation(cityProg, 'uTintLo'), th.lo[0], th.lo[1], th.lo[2]);
+  gl.uniform3f(gl.getUniformLocation(cityProg, 'uTintHi'), th.hi[0], th.hi[1], th.hi[2]);
+  gl.uniform3f(gl.getUniformLocation(cityProg, 'uFloor'), th.floor[0], th.floor[1], th.floor[2]);
+  gl.uniform1f(gl.getUniformLocation(cityProg, 'uBright'), BRIGHT);
   gl.uniform1f(uTime, 0);
   buildFloor(camZ - CELL * 4, camZ + DEPTH);
   gl.bindBuffer(gl.ARRAY_BUFFER, floorVB);
@@ -298,18 +392,20 @@ function frame(ts) {
   gl.uniform1i(gl.getUniformLocation(cityProg, 'uTex'), 0);
   gl.uniform1f(uTime, time);
   gl.depthMask(false);
+  gl.enable(gl.CULL_FACE);
   gl.bindBuffer(gl.ARRAY_BUFFER, cityVB);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, cityIB);
   gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 32, 0);
   gl.vertexAttribPointer(aUV, 2, gl.FLOAT, false, 32, 12);
   gl.vertexAttribPointer(aParam, 3, gl.FLOAT, false, 32, 20);
   gl.drawElements(gl.TRIANGLES, idx.length, gl.UNSIGNED_SHORT, 0);
+  gl.disable(gl.CULL_FACE);
   gl.depthMask(true);
 
   // pulses
-  const pv = new Float32Array(PULSES * 6 * 4);
+  const pv = new Float32Array(MAXPULSES * 6 * 4);
   let i = 0;
-  for (const p of pulses) {
+  for (const p of pulses.slice(0, activePulses)) {
     const cx = laneCenter(p.lane), hw = CELL * 0.12;
     const put = (x, z, edge) => {
       const dz = z - camZ;
@@ -321,6 +417,8 @@ function frame(ts) {
   }
   gl.useProgram(pulseProg);
   gl.uniformMatrix4fv(pVP, false, vp);
+  gl.uniform3f(gl.getUniformLocation(pulseProg, 'uPulse'), th.pulse[0], th.pulse[1], th.pulse[2]);
+  gl.uniform1f(gl.getUniformLocation(pulseProg, 'uBright'), BRIGHT);
   gl.bindBuffer(gl.ARRAY_BUFFER, pulseVB);
   gl.bufferData(gl.ARRAY_BUFFER, pv, gl.DYNAMIC_DRAW);
   gl.vertexAttribPointer(pPos, 3, gl.FLOAT, false, 16, 0);
@@ -329,7 +427,7 @@ function frame(ts) {
   gl.enableVertexAttribArray(pGlow);
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
   gl.depthMask(false);
-  gl.drawArrays(gl.TRIANGLES, 0, PULSES * 6);
+  gl.drawArrays(gl.TRIANGLES, 0, activePulses * 6);
   gl.depthMask(true);
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
@@ -337,6 +435,53 @@ function frame(ts) {
 }
 requestAnimationFrame(frame);
 setTimeout(() => document.getElementById('hint').style.opacity = 0, 4000);
+
+// ------------------------------------------------------------- settings
+(() => {
+  const $ = id => document.getElementById(id);
+  $('gear').onclick = () => {
+    const p = $('panel');
+    p.style.display = p.style.display === 'block' ? 'none' : 'block';
+  };
+  const bind = (id, label, get, set, fmt) => {
+    const el = $(id), val = $(label);
+    el.value = get();
+    val.textContent = fmt(get());
+    el.oninput = () => { set(+el.value); val.textContent = fmt(get()); };
+  };
+  const refresh = () => {
+    $('s_speed').value = SPEED; $('v_speed').textContent = SPEED + 'x';
+    $('s_density').value = DENSITY * 100; $('v_density').textContent = Math.round(DENSITY * 100) + '%';
+    $('s_scroll').value = SCROLL * 100; $('v_scroll').textContent = Math.round(SCROLL * 100) + '%';
+    $('s_pulses').value = activePulses; $('v_pulses').textContent = activePulses;
+    $('s_bright').value = BRIGHT * 100; $('v_bright').textContent = Math.round(BRIGHT * 100) + '%';
+    $('c_survey').checked = SURVEY; $('c_fog').checked = FOGON;
+    document.querySelectorAll('#themedots .dot').forEach((d, j) =>
+      d.classList.toggle('sel', j === THEME));
+  };
+  bind('s_speed', 'v_speed', () => SPEED, v => SPEED = v, v => v + 'x');
+  bind('s_density', 'v_density', () => DENSITY * 100,
+    v => { DENSITY = v / 100; buildCity(); uploadCity(); }, v => v + '%');
+  bind('s_scroll', 'v_scroll', () => SCROLL * 100, v => SCROLL = v / 100, v => v + '%');
+  bind('s_pulses', 'v_pulses', () => activePulses, v => activePulses = v, v => '' + v);
+  bind('s_bright', 'v_bright', () => BRIGHT * 100, v => BRIGHT = v / 100, v => v + '%');
+  $('c_survey').onchange = e => SURVEY = e.target.checked;
+  $('c_fog').onchange = e => FOGON = e.target.checked;
+  THEMES.forEach((t, i) => {
+    const d = document.createElement('div');
+    d.className = 'dot' + (i === THEME ? ' sel' : '');
+    d.title = t.name;
+    d.style.background = `rgb(${t.hi.map(c => c * 255 | 0).join(',')})`;
+    d.onclick = () => { THEME = i; refresh(); };
+    $('themedots').appendChild(d);
+  });
+  $('reset').onclick = () => {
+    SPEED = 9; DENSITY = 0.55; SCROLL = 0.35; activePulses = 18;
+    BRIGHT = 1.0; FOGON = true; SURVEY = true; THEME = 0;
+    buildCity(); uploadCity(); refresh();
+  };
+  refresh();
+})();
 </script>
 </body>
 </html>

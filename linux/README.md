@@ -1,7 +1,9 @@
-# Gibson Screensaver — Linux port
+# Gibson Screensaver Reborn — Linux port
 
 OpenGL (GLX/X11) port of the Gibson flythrough. Self-contained: one C file, no
-dependencies beyond X11 and OpenGL 2.1.
+dependencies beyond X11 and OpenGL 2.1. An inspired modern recreation of the
+original ~2005 Windows `.scr` (author unknown) — same settings as the Android
+and web ports.
 
 ## Build
 
@@ -13,6 +15,22 @@ Debian/Ubuntu deps: `sudo apt install libgl1-mesa-dev libx11-dev`
 
     ./gibson_screensaver              # fullscreen window; any key/button to exit
     ./gibson_screensaver -window-id <XID>   # render into an existing window
+
+## Options (same settings as the other ports)
+
+    --speed <2-25>        fly speed (default 9)
+    --density <20-90>     tower density % (default 55)
+    --scroll <5-100>      code scroll speed % (default 35)
+    --pulses <0-40>       data pulses (default 18)
+    --brightness <50-200> brightness % (default 100)
+    --fps <0|30|60|90|120>  frame-rate cap, 0=uncapped
+    --theme <name>        cyan | green | amber | magenta | white
+    --no-survey           disable the periodic skyline flyover
+    --no-fog              disable distance fog
+    --straight            fly a fixed lane (no drifting)
+    --help                usage
+
+Example: `./gibson_screensaver --theme magenta --density 70 --fps 60`
 
 ## xscreensaver integration
 

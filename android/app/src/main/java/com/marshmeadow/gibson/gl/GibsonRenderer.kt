@@ -81,6 +81,15 @@ class GibsonRenderer(
     private var surveyEnabled = true
     private var lastSettingsRead = -10f
     private var needsRebuild = false
+    private var brightness = 1f
+    private var fpsLimit = 0
+    private var straightFlight = false
+    private var fogDensity = 0.00018f
+
+    // FPS reporting for the Show FPS overlay
+    var onFps: ((Int) -> Unit)? = null
+    private var fpsFrames = 0
+    private var fpsWindowStart = 0L
 
     private val rng = Random(1995)
 
@@ -199,6 +208,10 @@ class GibsonRenderer(
         scrollSpeed = GibsonSettings.scrollSpeed(ctx)
         activePulses = GibsonSettings.pulseCount(ctx)
         surveyEnabled = GibsonSettings.survey(ctx)
+        brightness = GibsonSettings.brightness(ctx)
+        fpsLimit = GibsonSettings.fpsLimit(ctx)
+        straightFlight = GibsonSettings.straight(ctx)
+        fogDensity = if (GibsonSettings.fog(ctx)) 0.00018f else 0f
         theme = GibsonSettings.theme(ctx)
         lastSettingsRead = time
     }
@@ -210,6 +223,7 @@ class GibsonRenderer(
         uniform vec3 uCam;
         uniform float uTime;
         uniform float uDepth;
+        uniform float uFog;
         uniform vec3 uTintLo;
         uniform vec3 uTintHi;
         attribute vec3 aPos;
@@ -229,7 +243,7 @@ class GibsonRenderer(
             vParam = aParam;
             vTint = mix(uTintLo, uTintHi, aParam.z);
             float dist = p.z - uCam.z;
-            vFog = exp(-dist * dist * 0.00028);
+            vFog = exp(-dist * dist * uFog);
         }
     """.trimIndent()
 
@@ -237,6 +251,7 @@ class GibsonRenderer(
         precision mediump float;
         uniform sampler2D uTex;
         uniform vec3 uFloor;
+        uniform float uBright;
         varying vec2 vUV;
         varying vec3 vParam;
         varying vec3 vTint;
@@ -252,10 +267,11 @@ class GibsonRenderer(
             } else {                        // tower sides: scrolling glyph glow
                 vec4 tex = texture2D(uTex, vec2(fract(vUV.x), fract(vUV.y)));
                 float lum = dot(tex.rgb, vec3(0.3, 0.6, 0.1));
-                c = vec4(vTint * (0.30 + lum * 1.9) * vParam.y + tex.rgb * 0.9,
+                c = vec4(vTint * (0.42 + lum * 1.9) * vParam.y + tex.rgb * 1.0,
                          0.72 + lum * 0.26);
             }
             c.rgb = mix(vec3(0.012, 0.03, 0.07), c.rgb, clamp(vFog, 0.0, 1.0));
+            c.rgb *= uBright;
             gl_FragColor = c;
         }
     """.trimIndent()
@@ -274,9 +290,10 @@ class GibsonRenderer(
     private val pulseFrag = """
         precision mediump float;
         uniform vec3 uPulse;
+        uniform float uBright;
         varying float vGlow;
         void main() {
-            gl_FragColor = vec4(uPulse, vGlow);
+            gl_FragColor = vec4(uPulse * uBright, vGlow);
         }
     """.trimIndent()
 
@@ -315,8 +332,8 @@ class GibsonRenderer(
         camZ += speed * dt
         if (camZ > depth * 4) camZ -= depth * 4
 
-        laneX += (laneTarget - laneX) * dt * 0.6f
-        if (time > nextLaneShift) {
+        if (!straightFlight) laneX += (laneTarget - laneX) * dt * 0.6f
+        if (!straightFlight && time > nextLaneShift) {
             nextLaneShift = time + 6f + rng.nextFloat() * 8f
             laneTarget = laneCenter(randomLane())
         }
@@ -360,6 +377,20 @@ class GibsonRenderer(
         drawFloor()
         drawCity()
         drawPulses()
+
+        // FPS counting (for the Show FPS overlay) + optional frame cap
+        fpsFrames++
+        if (fpsWindowStart == 0L) fpsWindowStart = now
+        if (now - fpsWindowStart >= 1_000_000_000L) {
+            onFps?.invoke((fpsFrames * 1e9f / (now - fpsWindowStart)).toInt())
+            fpsFrames = 0
+            fpsWindowStart = now
+        }
+        if (fpsLimit > 0) {
+            val spent = (System.nanoTime() - now) / 1e6f
+            val sleepMs = (1000f / fpsLimit - spent).toLong()
+            if (sleepMs > 1) Thread.sleep(sleepMs)
+        }
     }
 
     /** 512×256 atlas: original texture_112 on the left, texture_128 on the right. */
@@ -427,9 +458,11 @@ class GibsonRenderer(
         GLES20.glUniform3f(GLES20.glGetUniformLocation(cityProgram, "uCam"), laneX, 0f, camZ)
         GLES20.glUniform1f(GLES20.glGetUniformLocation(cityProgram, "uTime"), 0f)
         GLES20.glUniform1f(GLES20.glGetUniformLocation(cityProgram, "uDepth"), depth)
+        GLES20.glUniform1f(GLES20.glGetUniformLocation(cityProgram, "uFog"), fogDensity)
         GLES20.glUniform3f(GLES20.glGetUniformLocation(cityProgram, "uTintLo"), theme.sideLo[0], theme.sideLo[1], theme.sideLo[2])
         GLES20.glUniform3f(GLES20.glGetUniformLocation(cityProgram, "uTintHi"), theme.sideHi[0], theme.sideHi[1], theme.sideHi[2])
         GLES20.glUniform3f(GLES20.glGetUniformLocation(cityProgram, "uFloor"), theme.floorTint[0], theme.floorTint[1], theme.floorTint[2])
+        GLES20.glUniform1f(GLES20.glGetUniformLocation(cityProgram, "uBright"), brightness)
         GLES20.glDepthMask(true)
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, floorTex)
         bindCityAttribs(floorVerts)
@@ -442,13 +475,20 @@ class GibsonRenderer(
         GLES20.glUniform3f(GLES20.glGetUniformLocation(cityProgram, "uCam"), laneX, 0f, camZ)
         GLES20.glUniform1f(GLES20.glGetUniformLocation(cityProgram, "uTime"), time)
         GLES20.glUniform1f(GLES20.glGetUniformLocation(cityProgram, "uDepth"), depth)
+        GLES20.glUniform1f(GLES20.glGetUniformLocation(cityProgram, "uFog"), fogDensity)
         GLES20.glUniform3f(GLES20.glGetUniformLocation(cityProgram, "uTintLo"), theme.sideLo[0], theme.sideLo[1], theme.sideLo[2])
         GLES20.glUniform3f(GLES20.glGetUniformLocation(cityProgram, "uTintHi"), theme.sideHi[0], theme.sideHi[1], theme.sideHi[2])
         GLES20.glUniform3f(GLES20.glGetUniformLocation(cityProgram, "uFloor"), theme.floorTint[0], theme.floorTint[1], theme.floorTint[2])
+        GLES20.glUniform1f(GLES20.glGetUniformLocation(cityProgram, "uBright"), brightness)
         GLES20.glDepthMask(false)
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, glyphTex)
+        // cull far-side faces: see through a tower's front face to the
+        // towers behind it, not into its unlit interior
+        GLES20.glEnable(GLES20.GL_CULL_FACE)
+        GLES20.glCullFace(GLES20.GL_BACK)
         bindCityAttribs(cityVerts)
         GLES20.glDrawElements(GLES20.GL_TRIANGLES, indexCount, GLES20.GL_UNSIGNED_SHORT, cityIdx)
+        GLES20.glDisable(GLES20.GL_CULL_FACE)
         GLES20.glDepthMask(true)
     }
 
@@ -474,6 +514,7 @@ class GibsonRenderer(
         GLES20.glUseProgram(pulseProgram)
         GLES20.glUniformMatrix4fv(GLES20.glGetUniformLocation(pulseProgram, "uVP"), 1, false, vp, 0)
         GLES20.glUniform3f(GLES20.glGetUniformLocation(pulseProgram, "uPulse"), theme.pulseColor[0], theme.pulseColor[1], theme.pulseColor[2])
+        GLES20.glUniform1f(GLES20.glGetUniformLocation(pulseProgram, "uBright"), brightness)
         GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE)
         GLES20.glDepthMask(false)
         val aPos = GLES20.glGetAttribLocation(pulseProgram, "aPos")
