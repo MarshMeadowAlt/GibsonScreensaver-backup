@@ -50,6 +50,18 @@ adb install app/build/outputs/apk/debug/app-debug.apk
 | Phone / tablet (wallpaper) | Long-press home → Wallpapers → Live wallpapers → *Gibson Screensaver* |
 | Android TV | Settings → **Screen saver**, or launch from the app row |
 
+### Android settings & features
+
+Tap **Settings** in the preview app (or the gear in Daydream/wallpaper settings):
+
+- **Fly speed** — camera forward speed
+- **Tower density** — how many towers per block
+- **Code scroll speed** — glyph scroll rate on tower faces
+- **Number of pulses** — data pulses streaming down the lanes (0–40)
+- **Skyline survey** — periodic rise above the city, like the original's flyover moments
+- **Themes** — Classic Cyan, Matrix Green, Amber Terminal, Da Vinci Magenta, Ice White — applied live
+- **Drag to look around** on touchscreens — camera eases back on release
+
 ## Documentation
 
 - **[Guides](docs/GUIDES.md)** — install & setup for Windows `.scr`, Android (phone + TV), live wallpaper, Linux/xscreensaver, and self-hosting the web build
@@ -74,7 +86,8 @@ adb install app/build/outputs/apk/debug/app-debug.apk
 
 ## Roadmap
 
-- [ ] Settings screen (speed, density, palette — the original had Reflections / Show FPS / Number of Pulses sliders)
+- [x] Settings screen (speed, density, palettes — the original had Reflections / Show FPS / Number of Pulses sliders)
+- [ ] Reflections + Show FPS options (the remaining original settings)
 - [ ] Intersection turns / multi-lane camera paths
 - [ ] Da Vinci virus mode (towers going dark, one by one)
 - [ ] Optional CRT scanline pass

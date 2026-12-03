@@ -70,3 +70,23 @@ for rsrc in pe.DIRECTORY_ENTRY_RESOURCE.entries:
 ```
 
 Full walkthrough and what each resource contains: `docs/REVERSE-ENGINEERING.md`.
+
+## Recommended settings (tested on a Galaxy S22 Ultra)
+
+The Android port's settings (preview app → **Settings**, or the gear in
+Daydream/wallpaper settings):
+
+| Setting | Recommended | Notes |
+|---|---|---|
+| Fly speed | **9x** (default) | 15–20x feels closer to the film's rapid cuts; below 5x gets sleepy |
+| Tower density | **60–70%** | ~40% for older/slower devices |
+| Code scroll speed | **35%** (default) | Matches the original's drift |
+| Number of pulses | **18** (default); **up to 30** on TVs | Pulses sell the "data flowing" look on big screens |
+| Skyline survey | **On** | The signature rise-above-the-city moment from the original |
+| Theme | Classic Cyan for authenticity | The other four are variants — Da Vinci Magenta is the film's virus color |
+
+**Power/battery:** as a Daydream or wallpaper it renders at display
+refresh (up to 120fps on capable panels) — on battery, lowering pulse
+count and density is the cheapest way to cut GPU load. On TV boxes,
+leave defaults; they're the lightest draw the scene can do while still
+looking right.
