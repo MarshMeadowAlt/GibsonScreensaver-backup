@@ -310,10 +310,14 @@ function frame(ts) {
   const pv = new Float32Array(PULSES * 6 * 4);
   let i = 0;
   for (const p of pulses) {
-    const cx = laneCenter(p.lane), hw = CELL * 0.12, g = 0.35;
-    const put = (x, z) => { pv[i++]=x; pv[i++]=0.03; pv[i++]=z; pv[i++]=g; };
-    put(cx-hw,p.z); put(cx+hw,p.z); put(cx-hw,p.z+p.len);
-    put(cx+hw,p.z); put(cx+hw,p.z+p.len); put(cx-hw,p.z+p.len);
+    const cx = laneCenter(p.lane), hw = CELL * 0.12;
+    const put = (x, z, edge) => {
+      const dz = z - camZ;
+      const fade = Math.min(Math.max(dz / (CELL * 3), 0), 1) * (1 - Math.min(Math.max(dz / DEPTH, 0), 1) * 0.5);
+      pv[i++]=x; pv[i++]=0.03; pv[i++]=z; pv[i++]=0.38 * edge * fade;
+    };
+    put(cx-hw,p.z,0.2); put(cx+hw,p.z,0.2); put(cx-hw,p.z+p.len,1);
+    put(cx+hw,p.z,0.2); put(cx+hw,p.z+p.len,1); put(cx-hw,p.z+p.len,1);
   }
   gl.useProgram(pulseProg);
   gl.uniformMatrix4fv(pVP, false, vp);

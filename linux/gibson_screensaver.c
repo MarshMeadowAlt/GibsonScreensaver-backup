@@ -392,10 +392,12 @@ int main(int argc, char **argv) {
         float pv[PULSES * 6 * 4];
         int pi = 0;
         for (int i = 0; i < PULSES; i++) {
-            float cx = lane_center(pulses[i].lane), hw = CELL * 0.12f, g = 0.35f;
-            #define PV(x,z) do{pv[pi++]=x;pv[pi++]=0.03f;pv[pi++]=z;pv[pi++]=g;}while(0)
-            PV(cx-hw,pulses[i].z); PV(cx+hw,pulses[i].z); PV(cx-hw,pulses[i].z+pulses[i].len);
-            PV(cx+hw,pulses[i].z); PV(cx+hw,pulses[i].z+pulses[i].len); PV(cx-hw,pulses[i].z+pulses[i].len);
+            float cx = lane_center(pulses[i].lane), hw = CELL * 0.12f;
+            #define PV(x,z,e) do{ float dz_=(z)-camZ; float f_=(dz_/(CELL*3.f)); if(f_<0)f_=0; if(f_>1)f_=1; \
+                float ff_=(dz_/DEPTH); if(ff_<0)ff_=0; if(ff_>1)ff_=1; f_*=(1.f-ff_*0.5f); \
+                pv[pi++]=x;pv[pi++]=0.03f;pv[pi++]=z;pv[pi++]=0.38f*(e)*f_; }while(0)
+            PV(cx-hw,pulses[i].z,0.2f); PV(cx+hw,pulses[i].z,0.2f); PV(cx-hw,pulses[i].z+pulses[i].len,1.f);
+            PV(cx+hw,pulses[i].z,0.2f); PV(cx+hw,pulses[i].z+pulses[i].len,1.f); PV(cx-hw,pulses[i].z+pulses[i].len,1.f);
         }
         glUseProgram(pulse_prog);
         glUniformMatrix4fv(pVP, 1, GL_FALSE, vp);

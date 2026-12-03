@@ -457,13 +457,17 @@ class GibsonRenderer(
         for (p in pulses.take(activePulses)) {
             val cx = laneCenter(p.lane)
             val hw = cell * 0.12f
-            val glow = 0.35f
-            // quad strip: (x-hw, y, z) (x+hw, y, z) (x-hw, y, z+len) / (x+hw...)
-            fun v(x: Float, z: Float) {
-                pulseVerts.put(x); pulseVerts.put(0.03f); pulseVerts.put(z); pulseVerts.put(glow)
+            // head bright, tail soft, and fade near/behind the camera so
+            // close pulses don't read as hard slabs
+            fun v(x: Float, z: Float, edge: Float) {
+                val dz = z - camZ
+                val fade = (dz / (cell * 3f)).coerceIn(0f, 1f) *
+                    (1f - (dz / depth).coerceIn(0f, 1f) * 0.5f)
+                pulseVerts.put(x); pulseVerts.put(0.03f); pulseVerts.put(z)
+                pulseVerts.put(0.38f * edge * fade)
             }
-            v(cx - hw, p.z); v(cx + hw, p.z); v(cx - hw, p.z + p.len)
-            v(cx + hw, p.z); v(cx + hw, p.z + p.len); v(cx - hw, p.z + p.len)
+            v(cx - hw, p.z, 0.2f); v(cx + hw, p.z, 0.2f); v(cx - hw, p.z + p.len, 1f)
+            v(cx + hw, p.z, 0.2f); v(cx + hw, p.z + p.len, 1f); v(cx - hw, p.z + p.len, 1f)
         }
         pulseVerts.position(0)
 
