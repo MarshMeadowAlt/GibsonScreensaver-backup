@@ -11,15 +11,13 @@ If you've seen *Hackers*, you know the scene: the Gibson, a supercomputer whose 
 
 This repository preserves a rare freeware screensaver that recreates that fly-through on your desktop.
 
-## Preview
+## Download
 
-Screenshots, a clip of the screensaver in action, and the download live on the project site:
-
-**[gibsaver project site](https://sites.google.com/view/gibsaver/home)**
+The original project site is offline, so **[Releases](../../releases)** is now the home of this screensaver — grab `Gibson.scr` from the latest release there.
 
 ## Installation
 
-1. Download `Gibson.scr` from the project site.
+1. Download `Gibson.scr` from [Releases](../../releases).
 2. **Easiest:** right-click the file → **Install**. Windows opens Screen Saver Settings with it selected.
 3. **Manual:** copy the file to `C:\Windows\System32`, then open **Settings → Personalization → Lock screen → Screen saver** and pick it from the list.
 
