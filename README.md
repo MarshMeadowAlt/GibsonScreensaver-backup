@@ -117,6 +117,8 @@ Tap **Settings** in the app (or the gear in Daydream/wallpaper settings):
 - [ ] Da Vinci virus mode (towers going dark, one by one)
 - [ ] Optional CRT scanline pass
 
-## Disclaimer
+## Disclaimer & Takedown
 
 This is a screensaver, nothing more — it is **not affiliated with, endorsed by, or connected to the makers of *Hackers* (1995)** in any way. The only relationship to the film is that the visuals are modeled after the Gibson scene in it. The new ports are MIT-licensed fan work; the original `.scr` belongs to its unknown author.
+
+**Notice / takedown:** this project is a non-commercial preservation effort. If you are the original screensaver's author or a rights holder and object to any content here — including the preserved `.scr`, its extracted textures, or the recreations — open an issue or email the maintainer and it will be removed promptly. See [NOTICE.md](NOTICE.md).
