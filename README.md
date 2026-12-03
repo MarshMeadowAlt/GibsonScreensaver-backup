@@ -10,6 +10,10 @@ If you've seen *Hackers*, you know the scene: the Gibson, a supercomputer whose 
 
 This repository preserves the rare ~2005 freeware screensaver that recreated that fly-through — and reimplements it faithfully for modern platforms, using the actual textures extracted from the original binary.
 
+**▶ [Try it live in your browser](https://gibson-reborn-n3k0.netlify.app)**
+
+![Gibson city flythrough](docs/screenshots/web-city-2.png)
+
 ## Contents
 
 | Folder | What |
@@ -22,6 +26,14 @@ This repository preserves the rare ~2005 freeware screensaver that recreated tha
 
 All three renderers share the same constants and nearly identical GLSL — each is a readable spec of the others.
 
+### Screenshots
+
+| | | |
+|---|---|---|
+| ![city flythrough](docs/screenshots/web-city.png) | ![code towers](docs/screenshots/web-city-2.png) | ![neon floor & skyline](docs/screenshots/web-city-3.png) |
+
+*Captured from the WebGL port — translucent code-towers, neon circuit floor, data pulses in the lanes.*
+
 **Every port here is an inspired modern recreation of the original ~2005 freeware `.scr` (author unknown)** — none of them are made by or affiliated with the original author or the film. The original binary is preserved untouched in `original/`.
 
 ## Downloads
@@ -29,7 +41,7 @@ All three renderers share the same constants and nearly identical GLSL — each 
 - **Original Windows .scr**: grab it from the [`vnotavalable` release](../../releases/tag/vnotavalable), or from `original/` in this repo
 - **Android APK**: [latest release](../../releases)
 - **Linux**: `cd linux && make && ./gibson_screensaver` — see [`linux/README.md`](linux/README.md)
-- **Web**: `cd web && python -m http.server` → open `localhost:8000`
+- **Web**: **https://gibson-reborn-n3k0.netlify.app** — or self-host with `cd web && python -m http.server` → `localhost:8000`
 
 ### Installing the original on Windows
 

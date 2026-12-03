@@ -1,0 +1,9 @@
+# Netlify deploy for the WebGL port — publishes the static web/ folder.
+[build]
+  publish = "web"
+  command = ""
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "SAMEORIGIN"

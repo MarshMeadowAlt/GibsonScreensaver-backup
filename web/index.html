@@ -1,498 +1,211 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gibson Screensaver Reborn — Web</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gibson Screensaver Reborn</title>
+<meta name="description" content="Gibson Screensaver Reborn — inspired modern ports of the ~2005 Gibson city flythrough from Hackers (1995), for Android, Android TV, Linux, and the web.">
+<meta property="og:title" content="Gibson Screensaver Reborn">
+<meta property="og:description" content="The supercomputer city from Hackers (1995), flying again on Android, Android TV, Linux, and the web.">
+<meta property="og:image" content="shots/web-city-2.png">
+<meta name="theme-color" content="#041a22">
 <style>
-  html, body { margin: 0; height: 100%; background: #03070f; overflow: hidden; }
-  canvas { display: block; width: 100%; height: 100%; }
-  #hint {
-    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
-    color: rgba(159, 251, 255, .65); font: 14px monospace;
-    background: rgba(0,0,0,.4); padding: 8px 16px; border-radius: 4px;
-    transition: opacity 1.2s; pointer-events: none;
+  :root {
+    --bg: #04090e;
+    --cyan: #59f3ff;
+    --cyan-dim: #2e7a8c;
+    --panel: rgba(10, 34, 44, 0.55);
+    --line: #12333f;
+    --text: #d8faff;
+    --muted: #7fb3c4;
   }
-  #credit {
-    position: fixed; bottom: 6px; right: 10px;
-    color: rgba(159, 251, 255, .35); font: 11px monospace;
-    pointer-events: none;
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background:
+      radial-gradient(ellipse 90% 55% at 50% -10%, rgba(0, 194, 224, 0.12), transparent 60%),
+      var(--bg);
+    color: var(--text);
+    line-height: 1.6;
   }
-  #gear {
-    position: fixed; top: 14px; right: 16px;
-    color: rgba(159, 251, 255, .8); font: 20px monospace;
-    cursor: pointer; background: rgba(0,0,0,.4); padding: 6px 10px;
-    border-radius: 4px; user-select: none;
+  ::selection { background: var(--cyan); color: #02161c; }
+
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 26px;
+    background: rgba(4, 9, 14, 0.78);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--line);
   }
-  #panel {
-    position: fixed; top: 56px; right: 14px; width: 240px; display: none;
-    background: rgba(6, 16, 24, .92); border: 1px solid #1e3a45;
-    border-radius: 10px; padding: 14px 16px; font: 12px monospace;
-    color: #d8faff; max-height: 80vh; overflow-y: auto;
+  .brand { font: 700 1.05rem 'Consolas', monospace; letter-spacing: .22em; color: var(--cyan); text-decoration: none; }
+  .nav-links { display: flex; gap: 4px; flex-wrap: wrap; }
+  .nav-links a {
+    color: var(--muted); text-decoration: none; font: 500 .85rem 'Consolas', monospace;
+    padding: 7px 13px; border-radius: 8px; transition: color .2s, background .2s;
   }
-  #panel h3 { color: #59f3ff; font-size: 12px; letter-spacing: .2em; margin: 10px 0 4px; }
-  #panel label { display: block; margin-top: 8px; color: #d8faff; }
-  #panel .val { color: #59f3ff; float: right; }
-  #panel input[type=range] { width: 100%; accent-color: #59f3ff; }
-  #panel .dots { display: flex; gap: 8px; margin-top: 6px; }
-  #panel .dot {
-    width: 22px; height: 22px; border-radius: 50%; cursor: pointer;
-    border: 2px solid transparent;
+  .nav-links a:hover { color: var(--text); background: rgba(89, 243, 255, 0.08); }
+  .nav-links a.cta {
+    color: #02161c !important; font-weight: 700;
+    background: linear-gradient(135deg, var(--cyan), #1aa7bb);
   }
-  #panel .dot.sel { border-color: #9ffbff; }
-  #panel .note { color: #7fb3c4; font-size: 10px; margin-top: 12px; line-height: 1.5; }
-  #panel a { color: #59f3ff; }
-  #panel .reset { color: #2e7a8c; cursor: pointer; margin-top: 10px; text-align: center; letter-spacing: .2em; }
+
+  .hero {
+    min-height: 92vh;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 120px 24px 60px;
+    background:
+      linear-gradient(rgba(4,9,14,.25), var(--bg) 92%),
+      url('shots/web-city-2.png') center 42% / cover no-repeat;
+  }
+  .hero h1 {
+    font: 800 clamp(2.2rem, 6vw, 4rem) 'Consolas', monospace;
+    letter-spacing: .12em;
+    color: #fff;
+    text-shadow: 0 0 34px rgba(89, 243, 255, 0.5);
+  }
+  .hero h1 span { color: var(--cyan); }
+  .hero p.tag { margin-top: 16px; color: var(--text); font-size: 1.05rem; max-width: 620px; text-shadow: 0 2px 14px #000; }
+  .hero p.tag b { color: var(--cyan); }
+  .hero .btns { margin-top: 32px; display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 13px 28px; border-radius: 12px;
+    font: 700 .95rem 'Consolas', monospace; letter-spacing: .08em;
+    text-decoration: none; transition: filter .2s, transform .15s;
+  }
+  .btn:active { transform: scale(.97); }
+  .btn-primary { background: linear-gradient(135deg, var(--cyan), #1aa7bb); color: #02161c; box-shadow: 0 0 30px rgba(89,243,255,.35); }
+  .btn-primary:hover { filter: brightness(1.15); }
+  .btn-ghost { border: 1px solid var(--line); color: var(--text); background: rgba(4,9,14,.6); }
+  .btn-ghost:hover { border-color: var(--cyan); color: var(--cyan); }
+
+  main { max-width: 1000px; margin: 0 auto; padding: 30px 24px 90px; }
+  .label {
+    font: 600 .75rem 'Consolas', monospace; letter-spacing: .3em;
+    text-transform: uppercase; color: var(--cyan-dim);
+  }
+  h2 { margin-top: 10px; font: 700 1.7rem 'Consolas', monospace; color: var(--text); }
+  .sub { margin-top: 8px; color: var(--muted); max-width: 640px; font-size: .95rem; }
+  section { margin-top: 74px; }
+
+  .gallery { margin-top: 26px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px,100%),1fr)); gap: 14px; }
+  .gallery a { display: block; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); transition: border-color .2s, transform .2s; }
+  .gallery a:hover { border-color: var(--cyan-dim); transform: translateY(-3px); }
+  .gallery img { width: 100%; display: block; aspect-ratio: 16/9; object-fit: cover; }
+
+  .cards { margin-top: 26px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px,100%),1fr)); gap: 14px; }
+  .card {
+    padding: 22px; border-radius: 14px;
+    border: 1px solid var(--line); background: var(--panel);
+  }
+  .card h3 { font: 700 1rem 'Consolas', monospace; color: var(--cyan); }
+  .card p { margin-top: 8px; font-size: .87rem; color: var(--muted); }
+  .card a { color: var(--cyan); }
+
+  .ports { margin-top: 26px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px,100%),1fr)); gap: 14px; }
+  .port {
+    display: block; padding: 22px; border-radius: 14px; text-decoration: none; color: var(--text);
+    border: 1px solid var(--line); background: var(--panel);
+    transition: border-color .2s, transform .2s;
+  }
+  .port:hover { border-color: var(--cyan-dim); transform: translateY(-3px); }
+  .port h3 { font: 700 1rem 'Consolas', monospace; color: var(--text); }
+  .port p { margin-top: 8px; font-size: .85rem; color: var(--muted); }
+  .port .go { margin-top: 12px; display: inline-block; font: 600 .78rem 'Consolas', monospace; color: var(--cyan); }
+
+  footer {
+    border-top: 1px solid var(--line);
+    padding: 36px 24px;
+    text-align: center;
+    font: .8rem 'Consolas', monospace;
+    color: var(--muted);
+  }
+  footer a { color: var(--cyan); text-decoration: none; }
 </style>
 </head>
 <body>
-<canvas id="gl"></canvas>
-<div id="hint">the gibson &mdash; hackers (1995)</div>
-<div id="credit">inspired port of the original ~2005 Gibson Screen Saver (author unknown)</div>
-<div id="gear">&#9881;</div>
-<div id="panel">
-  <h3>GIBSON REBORN <span style="float:right;color:#2e7a8c">v0.3.0</span></h3>
-  <h3>FLIGHT</h3>
-  <label>Fly speed <span class="val" id="v_speed"></span><input type="range" id="s_speed" min="2" max="25" step="1"></label>
-  <label><input type="checkbox" id="c_survey" checked> Skyline survey (flyover)</label>
-  <h3>CITY</h3>
-  <label>Tower density <span class="val" id="v_density"></span><input type="range" id="s_density" min="20" max="90" step="1"></label>
-  <label>Code scroll <span class="val" id="v_scroll"></span><input type="range" id="s_scroll" min="5" max="100" step="1"></label>
-  <label>Pulses <span class="val" id="v_pulses"></span><input type="range" id="s_pulses" min="0" max="40" step="1"></label>
-  <h3>DISPLAY</h3>
-  <label>Brightness <span class="val" id="v_bright"></span><input type="range" id="s_bright" min="50" max="200" step="5"></label>
-  <label><input type="checkbox" id="c_fog" checked> Distance fog</label>
-  <h3>THEME</h3>
-  <div class="dots" id="themedots"></div>
-  <div class="reset" id="reset">RESET TO DEFAULTS</div>
-  <div class="note">
-    Inspired port of the original ~2005 Windows .scr (author unknown).<br>
-    Also check it out on <b>Windows</b>, <b>Linux</b> &amp; <b>Android mobile/TV</b>:<br>
-    <a href="https://github.com/MarshMeadow/GibsonScreensaver" target="_blank" rel="noopener">github.com/MarshMeadow/GibsonScreensaver</a>
+
+<nav>
+  <a class="brand" href="/">GIBSON REBORN</a>
+  <div class="nav-links">
+    <a href="#shots">Screenshots</a>
+    <a href="#features">Features</a>
+    <a href="#ports">Ports</a>
+    <a href="https://github.com/MarshMeadow/GibsonScreensaver" target="_blank" rel="noopener">GitHub</a>
+    <a class="cta" href="/screensaver.html">Launch ▶</a>
   </div>
-</div>
-<script>
-'use strict';
-/* ============================================================
-   Gibson Screensaver Reborn — WebGL port
-   Translucent code-towers on a circuit board, flown at street
-   level. Uses the textures extracted from the original 2005
-   Windows .scr (see ../original/extracted/).
-   ============================================================ */
+</nav>
 
-const COLS = 32, ROWS = 60, CELL = 3.0, DEPTH = ROWS * CELL;
-let SPEED = 9, DENSITY = 0.55, SCROLL = 0.35;
-let BRIGHT = 1.0, FOGON = true, SURVEY = true, THEME = 0;
-const MAXPULSES = 40;
-let activePulses = 18;
+<header class="hero">
+  <h1>GIBSON <span>REBORN</span></h1>
+  <p class="tag">The supercomputer city from <b>Hackers (1995)</b> — an inspired modern recreation of the ~2005 screensaver, flying again on Android, Android&nbsp;TV, Linux, and the web.</p>
+  <div class="btns">
+    <a class="btn btn-primary" href="/screensaver.html">▶ Launch the screensaver</a>
+    <a class="btn btn-ghost" href="https://github.com/MarshMeadow/GibsonScreensaver" target="_blank" rel="noopener">GitHub repo</a>
+    <a class="btn btn-ghost" href="https://github.com/MarshMeadow/GibsonScreensaver/releases" target="_blank" rel="noopener">Download the app</a>
+  </div>
+</header>
 
-// same palettes as the Android port
-const THEMES = [
-  { name: 'Classic Cyan',    lo: [.05,.72,.82], hi: [.25,.95,1.0],  floor: [1.0,1.0,1.0], pulse: [.15,.9,1.0] },
-  { name: 'Matrix Green',    lo: [.05,.55,.15], hi: [.35,1.0,.45],  floor: [.7,1.0,.7],   pulse: [.3,1.0,.5]  },
-  { name: 'Amber Terminal',  lo: [.8,.45,.08],  hi: [1.0,.8,.3],    floor: [1.0,.85,.6],  pulse: [1.0,.75,.25] },
-  { name: 'Da Vinci Magenta',lo: [.65,.15,.5],  hi: [1.0,.4,.8],    floor: [.9,.7,1.0],   pulse: [1.0,.35,.8] },
-  { name: 'Ice White',       lo: [.5,.6,.72],   hi: [.9,.97,1.0],   floor: [.8,.9,1.0],   pulse: [.7,.9,1.0] },
-];
+<main>
+  <section id="shots">
+    <p class="label">Screenshots</p>
+    <h2>The city, rendered live</h2>
+    <p class="sub">Captured straight from the WebGL port — translucent code-towers, the neon circuit floor, and data pulses streaming down the lanes.</p>
+    <div class="gallery">
+      <a href="/screensaver.html"><img src="shots/web-city.png" alt="Gibson city flythrough"></a>
+      <a href="/screensaver.html"><img src="shots/web-city-2.png" alt="Towers of scrolling code"></a>
+      <a href="/screensaver.html"><img src="shots/web-city-3.png" alt="Neon circuit floor and skyline"></a>
+    </div>
+  </section>
 
-// deterministic rng (same seed as the other ports)
-let seed = 1995;
-const rng = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  <section id="features">
+    <p class="label">What's inside</p>
+    <h2>Faithful where it matters, modern everywhere else</h2>
+    <div class="cards">
+      <div class="card"><h3>Endless flythrough</h3><p>The city wraps forever ahead of the camera — same as the original — with towers baking fresh layouts every pass.</p></div>
+      <div class="card"><h3>Skyline survey</h3><p>The camera periodically rises above the towers to survey the city, the original's signature move.</p></div>
+      <div class="card"><h3>5 themes</h3><p>Classic Cyan, Matrix Green, Amber Terminal, Da Vinci Magenta, Ice White — switch live.</p></div>
+      <div class="card"><h3>Full settings</h3><p>Fly speed, tower density, code scroll, pulse count, brightness, fog — all tunable. Tap the ⚙ in the top-right of the live view.</p></div>
+      <div class="card"><h3>Authentic textures</h3><p>Built on the actual glyph &amp; circuit textures extracted from the 2005 binary — see <a href="https://github.com/MarshMeadow/GibsonScreensaver/tree/main/original" target="_blank" rel="noopener">original/</a> in the repo.</p></div>
+      <div class="card"><h3>Open source</h3><p>MIT-licensed fan work. Three ports share near-identical shader math — each is a readable spec of the others.</p></div>
+    </div>
+  </section>
 
-const laneIsClear = c => c % 4 === 2;
-const laneCenter  = c => c * CELL + CELL / 2;
+  <section id="ports">
+    <p class="label">Get it</p>
+    <h2>One city, four platforms</h2>
+    <div class="ports">
+      <a class="port" href="/screensaver.html">
+        <h3>Web</h3>
+        <p>Runs right here in the browser — fullscreen it and you have a screensaver.</p>
+        <span class="go">Launch now →</span>
+      </a>
+      <a class="port" href="https://github.com/MarshMeadow/GibsonScreensaver/releases" target="_blank" rel="noopener">
+        <h3>Android &amp; Android TV</h3>
+        <p>Daydream screensaver, live wallpaper, and preview app — with themes, graphics settings, and a built-in updater.</p>
+        <span class="go">Latest release →</span>
+      </a>
+      <a class="port" href="https://github.com/MarshMeadow/GibsonScreensaver/tree/main/linux" target="_blank" rel="noopener">
+        <h3>Linux</h3>
+        <p>Single-file GLX/X11 port, xscreensaver-compatible — <code>make</code> and go. Full CLI flag parity.</p>
+        <span class="go">linux/ →</span>
+      </a>
+      <a class="port" href="https://github.com/MarshMeadow/GibsonScreensaver/tree/main/original" target="_blank" rel="noopener">
+        <h3>Windows (original)</h3>
+        <p>The preserved ~2005 <code>.scr</code> itself, kept untouched in the repo for posterity.</p>
+        <span class="go">original/ →</span>
+      </a>
+    </div>
+  </section>
+</main>
 
-// -------------------------------------------------------------------- gl
-const canvas = document.getElementById('gl');
-const gl = canvas.getContext('webgl', { antialias: true });
-if (!gl) document.getElementById('hint').textContent = 'WebGL not available';
+<footer>
+  <p>Gibson Screensaver Reborn — an inspired modern recreation of the original ~2005 Windows .scr (author unknown).<br>
+  Not affiliated with the original author or the makers of <i>Hackers</i> (1995) ·
+  <a href="https://github.com/MarshMeadow/GibsonScreensaver" target="_blank" rel="noopener">github.com/MarshMeadow/GibsonScreensaver</a></p>
+</footer>
 
-// ------------------------------------------------------------- shaders
-const CITY_VERT = `
-uniform mat4 uVP; uniform vec3 uCam; uniform float uTime; uniform float uDepth;
-uniform float uFog; uniform vec3 uTintLo; uniform vec3 uTintHi;
-attribute vec3 aPos; attribute vec2 aUV; attribute vec3 aParam;
-varying vec2 vUV; varying vec3 vParam; varying vec3 vTint; varying float vFog;
-void main() {
-  vec3 p = aPos;
-  if (aParam.y > -1.5) p.z = uCam.z + mod(aPos.z - uCam.z, uDepth);
-  gl_Position = uVP * vec4(p, 1.0);
-  // wraps at 1.0 — same output (sampled via fract) but keeps mediump
-  // UVs small so they don't jitter as uTime grows
-  vUV = vec2(aUV.x, aUV.y - mod(uTime * aParam.x, 1.0));
-  vParam = aParam;
-  vTint = mix(uTintLo, uTintHi, aParam.z);
-  float dist = p.z - uCam.z;
-  vFog = exp(-dist * dist * uFog);
-}`;
-
-// detail-fade needs OES_standard_derivatives; fallback keeps full detail
-const DERIV = gl.getExtension('OES_standard_derivatives') !== null;
-const CITY_FRAG = (DERIV ? '#extension GL_OES_standard_derivatives : enable\n' : '') + `
-precision mediump float;
-uniform sampler2D uTex; uniform vec3 uFloor; uniform float uBright;
-varying vec2 vUV; varying vec3 vParam; varying vec3 vTint; varying float vFog;
-void main() {
-  vec4 c;
-  if (vParam.y < -1.5) {
-    vec3 t = texture2D(uTex, vUV).rgb;
-    c = vec4(t * 0.8 * uFloor + vec3(0.004,0.012,0.03), 1.0);
-  } else if (vParam.y < -0.5) {
-    vec3 tt = texture2D(uTex, vec2(fract(vUV.x), fract(vUV.y))).rgb;
-    c = vec4(vTint * (0.22 + dot(tt, vec3(0.4)) * 0.5), 0.92);
-  } else {
-    vec2 suv = vec2(fract(vUV.x), fract(vUV.y));
-    vec4 tex = texture2D(uTex, suv);
-    // grazing faces smear glyph rows into streaks — fade detail to clean glass
-    float mf = ${DERIV ? 'max(fwidth(vUV.x), fwidth(vUV.y))' : '0.0'};
-    float detail = clamp(1.0 - (mf - 0.015) * 22.0, 0.0, 1.0);
-    float lum = mix(0.35, dot(tex.rgb, vec3(0.3, 0.6, 0.1)), detail);
-    c = vec4(vTint * (0.30 + lum * 1.9) * vParam.y + mix(tex.rgb * 0.4, tex.rgb, detail) * 0.9,
-             0.72 + lum * 0.26);
-  }
-  c.rgb = mix(vec3(0.012,0.03,0.07), c.rgb, clamp(vFog, 0.0, 1.0));
-  c.rgb *= uBright;
-  gl_FragColor = c;
-}`;
-
-const PULSE_VERT = `
-uniform mat4 uVP; attribute vec3 aPos; attribute float aGlow; varying float vGlow;
-void main() { vGlow = aGlow; gl_Position = uVP * vec4(aPos, 1.0); }`;
-
-const PULSE_FRAG = `
-precision mediump float; uniform vec3 uPulse; uniform float uBright; varying float vGlow;
-void main() { gl_FragColor = vec4(uPulse * uBright, vGlow); }`;
-
-// --------------------------------------------------------------- helpers
-function compile(gl, type, src) {
-  const s = gl.createShader(type);
-  gl.shaderSource(s, src); gl.compileShader(s);
-  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS))
-    throw new Error(gl.getShaderInfoLog(s));
-  return s;
-}
-function link(gl, vs, fs) {
-  const p = gl.createProgram();
-  gl.attachShader(p, compile(gl, gl.VERTEX_SHADER, vs));
-  gl.attachShader(p, compile(gl, gl.FRAGMENT_SHADER, fs));
-  gl.linkProgram(p);
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS))
-    throw new Error(gl.getProgramInfoLog(p));
-  return p;
-}
-// minimal mat4 (column-major, like OpenGL)
-function perspective(fovY, asp, near, far) {
-  const f = 1 / Math.tan(fovY * Math.PI / 360), m = new Float32Array(16);
-  m[0] = f / asp; m[5] = f;
-  m[10] = (far + near) / (near - far); m[11] = -1;
-  m[14] = 2 * far * near / (near - far);
-  return m;
-}
-function lookAt(ex, ey, ez, cx, cy, cz) {
-  let fx = cx - ex, fy = cy - ey, fz = cz - ez;
-  const fl = Math.hypot(fx, fy, fz); fx/=fl; fy/=fl; fz/=fl;
-  // up = (0,1,0): s = f x up, u = s x f
-  let sx = -fz, sy = 0, sz = fx;       // s = f × (0,1,0)
-  const sl = Math.hypot(sx, sy, sz); sx/=sl; sy/=sl; sz/=sl;
-  const ux = sy * fz - sz * fy, uy = sz * fx - sx * fz, uz = sx * fy - sy * fx;
-  const m = new Float32Array(16);
-  m[0]=sx; m[1]=ux; m[2]=-fx; m[4]=sy; m[5]=uy; m[6]=-fy;
-  m[8]=sz; m[9]=uz; m[10]=-fz;
-  m[12]=-(sx*ex+sy*ey+sz*ez); m[13]=-(ux*ex+uy*ey+uz*ez);
-  m[14]= (fx*ex+fy*ey+fz*ez); m[15]=1;
-  return m;
-}
-function mul(a, b) {
-  const o = new Float32Array(16);
-  for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++)
-    for (let k = 0; k < 4; k++) o[c*4+r] += a[k*4+r] * b[c*4+k];
-  return o;
-}
-
-// ------------------------------------------------------------------ city
-let verts = [], idx = [];
-function buildCity() {
-  verts = []; idx = [];
-  let base = 0;
-  const face = (corners, u0, scroll, shade, tint, vLen) => {
-    const uv = [u0,0, u0+0.28,0, u0+0.28,vLen, u0,vLen];
-    for (let i = 0; i < 4; i++)
-      verts.push(corners[i*3], corners[i*3+1], corners[i*3+2],
-                 uv[i*2], uv[i*2+1], scroll, shade, tint);
-    for (const i of [0,1,2,0,2,3]) idx.push(base + i);
-    base += 4;
-  };
-  for (let x = 0; x < COLS; x++) for (let z = 0; z < ROWS; z++) {
-    if (laneIsClear(x) || rng() > DENSITY) continue;
-    const w = CELL * (0.45 + rng() * 0.35), d = CELL * (0.45 + rng() * 0.35);
-    const h = rng() < 0.07 ? CELL * (2.2 + rng() * 1.8) : CELL * (0.35 + rng() * 1.7);
-    const px = x * CELL + CELL/2, pz = z * CELL + CELL/2;
-    const scroll = SCROLL * (0.6 + rng() * 0.9), tint = 0.55 + rng() * 0.45;
-    const u = (rng() < 0.5 ? 0 : 0.5) + rng() * 0.2, vLen = h / CELL * 0.6;
-    const x0 = px-w/2, x1 = px+w/2, z0 = pz-d/2, z1 = pz+d/2;
-    face([x0,0,z1, x1,0,z1, x1,h,z1, x0,h,z1], u, scroll, 0.85, tint, vLen);
-    face([x1,0,z0, x0,0,z0, x0,h,z0, x1,h,z0], u, scroll, 0.70, tint, vLen);
-    face([x0,0,z0, x0,0,z1, x0,h,z1, x0,h,z0], u, scroll, 0.78, tint, vLen);
-    face([x1,0,z1, x1,0,z0, x1,h,z0, x1,h,z1], u, scroll, 0.78, tint, vLen);
-    face([x0,h,z1, x1,h,z1, x1,h,z0, x0,h,z0], 0, 0, -1, tint, 1);
-  }
-}
-buildCity();
-
-// floor quad follows the camera (param.y = -2 marks "textured solid");
-// rebuilt every frame so it never slides or collapses under the wrap
-const floorVerts = new Float32Array(6 * 8);
-function buildFloor(z0, z1) {
-  const fw = COLS * CELL, ur = COLS / 4;
-  const v0 = z0 / (CELL * 4), v1 = z1 / (CELL * 4);
-  const a = floorVerts; let i = 0;
-  const v = (x, z, u, vv) => { a[i++]=x; a[i++]=0; a[i++]=z; a[i++]=u; a[i++]=vv; a[i++]=0; a[i++]=-2; a[i++]=0; };
-  v(0,z0,0,v0); v(fw,z0,ur,v0); v(fw,z1,ur,v1);
-  v(0,z0,0,v0); v(fw,z1,ur,v1); v(0,z1,0,v1);
-}
-
-const pulses = Array.from({length: MAXPULSES}, () => ({ lane:0, z:0, v:0, len:0 }));
-function resetPulse(p, anywhere) {
-  p.lane = 10 + 4 * Math.floor(rng() * 4);
-  p.len = CELL * (0.6 + rng());
-  p.z = anywhere ? rng() * DEPTH : camZ - p.len;
-  p.v = SPEED * (1.4 + rng() * 1.8);
-}
-pulses.forEach(p => resetPulse(p, true));
-
-// ------------------------------------------------------------------ link
-const cityProg = link(gl, CITY_VERT, CITY_FRAG);
-const pulseProg = link(gl, PULSE_VERT, PULSE_FRAG);
-const aPos = gl.getAttribLocation(cityProg, 'aPos');
-const aUV = gl.getAttribLocation(cityProg, 'aUV');
-const aParam = gl.getAttribLocation(cityProg, 'aParam');
-const uVP = gl.getUniformLocation(cityProg, 'uVP');
-const uCam = gl.getUniformLocation(cityProg, 'uCam');
-const uTime = gl.getUniformLocation(cityProg, 'uTime');
-const pPos = gl.getAttribLocation(pulseProg, 'aPos');
-const pGlow = gl.getAttribLocation(pulseProg, 'aGlow');
-const pVP = gl.getUniformLocation(pulseProg, 'uVP');
-
-const cityVB = gl.createBuffer();
-const cityIB = gl.createBuffer();
-function uploadCity() {
-  gl.bindBuffer(gl.ARRAY_BUFFER, cityVB);
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, cityIB);
-  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW);
-}
-uploadCity();
-const floorVB = gl.createBuffer();
-gl.bindBuffer(gl.ARRAY_BUFFER, floorVB);
-gl.bufferData(gl.ARRAY_BUFFER, floorVerts, gl.DYNAMIC_DRAW);
-const pulseVB = gl.createBuffer();
-
-function makeTex(unit, wrap) {
-  const t = gl.createTexture();
-  gl.activeTexture(gl.TEXTURE0 + unit);
-  gl.bindTexture(gl.TEXTURE_2D, t);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
-  return t;
-}
-const glyphTex = makeTex(0, gl.CLAMP_TO_EDGE);
-const floorTex = makeTex(1, gl.REPEAT);
-let assetsReady = false;
-
-// build the 512x256 glyph atlas (texture_112 | texture_128) offscreen
-{
-  const atlas = document.createElement('canvas');
-  atlas.width = 512; atlas.height = 256;
-  const ctx = atlas.getContext('2d');
-  const img1 = new Image(), img2 = new Image(), img3 = new Image();
-  let pending = 3;
-  const done = () => { if (--pending) return; assetsReady = true;
-    ctx.drawImage(img1, 0, 0); ctx.drawImage(img2, 256, 0);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, glyphTex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlas);
-    gl.activeTexture(gl.TEXTURE1);
-    gl.bindTexture(gl.TEXTURE_2D, floorTex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img3);
-    gl.generateMipmap(gl.TEXTURE_2D);
-  };
-  img1.onload = img2.onload = img3.onload = done;
-  img1.src = 'texture_112.png'; img2.src = 'texture_128.png'; img3.src = 'texture_114.png';
-}
-
-// ------------------------------------------------------------------ loop
-let camZ = 0, laneX = laneCenter(14), laneTarget = laneX, nextShift = 8;
-let last = 0, time = 0;
-let surveyPhase = -1, nextSurveyAt = 20;
-
-const smooth = t => Math.min(Math.max(t * t * (3 - 2 * t), 0), 1);
-
-function frame(ts) {
-  const dt = Math.min((ts - last) / 1000 || 0.016, 0.1);
-  last = ts; time += dt;
-  camZ += SPEED * dt;
-  if (camZ > DEPTH * 4) camZ -= DEPTH * 4;
-  laneX += (laneTarget - laneX) * dt * 0.6;
-  if (time > nextShift) {
-    nextShift = time + 6 + rng() * 8;
-    laneTarget = laneCenter(10 + 4 * Math.floor(rng() * 4));
-  }
-
-  // skyline survey — periodic rise above the city, like the original
-  if (SURVEY && time > nextSurveyAt) {
-    surveyPhase = 0;
-    nextSurveyAt = time + 30 + rng() * 20;
-  }
-  if (surveyPhase >= 0) {
-    surveyPhase += dt / 11;
-    if (surveyPhase >= 1) surveyPhase = -1;
-  }
-  const s = surveyPhase < 0 ? 0 :
-    surveyPhase < 0.27 ? smooth(surveyPhase / 0.27) :
-    surveyPhase > 0.73 ? smooth((1 - surveyPhase) / 0.27) : 1;
-
-  const w = canvas.clientWidth, h = canvas.clientHeight;
-  if (canvas.width !== w || canvas.height !== h) {
-    canvas.width = w; canvas.height = h;
-    gl.viewport(0, 0, w, h);
-  }
-
-  const camY = CELL * (1.6 + 6.4 * s);
-  const proj = perspective(62, w / h, 0.5, DEPTH * 1.2);
-  const view = lookAt(laneX, camY, camZ,
-                      laneX + (laneTarget - laneX) * 0.4,
-                      camY - CELL * (0.55 + 0.65 * s),
-                      camZ + CELL * (4 + 14 * s));
-  const vp = mul(proj, view);
-
-  gl.clearColor(0.012, 0.03, 0.07, 1);
-  gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
-  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-
-  pulses.forEach(p => { p.z += p.v * dt; if (p.z > camZ + DEPTH) resetPulse(p, false); });
-
-  const th = THEMES[THEME];
-  gl.useProgram(cityProg);
-  gl.uniformMatrix4fv(uVP, false, vp);
-  gl.uniform3f(uCam, laneX, 0, camZ);
-  gl.uniform1f(gl.getUniformLocation(cityProg, 'uDepth'), DEPTH);
-  gl.uniform1f(gl.getUniformLocation(cityProg, 'uFog'), FOGON ? 0.00018 : 0);
-  gl.uniform3f(gl.getUniformLocation(cityProg, 'uTintLo'), th.lo[0], th.lo[1], th.lo[2]);
-  gl.uniform3f(gl.getUniformLocation(cityProg, 'uTintHi'), th.hi[0], th.hi[1], th.hi[2]);
-  gl.uniform3f(gl.getUniformLocation(cityProg, 'uFloor'), th.floor[0], th.floor[1], th.floor[2]);
-  gl.uniform1f(gl.getUniformLocation(cityProg, 'uBright'), BRIGHT);
-  gl.uniform1f(uTime, 0);
-  buildFloor(camZ - CELL * 4, camZ + DEPTH);
-  gl.bindBuffer(gl.ARRAY_BUFFER, floorVB);
-  gl.bufferSubData(gl.ARRAY_BUFFER, 0, floorVerts);
-  gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 32, 0);
-  gl.vertexAttribPointer(aUV, 2, gl.FLOAT, false, 32, 12);
-  gl.vertexAttribPointer(aParam, 3, gl.FLOAT, false, 32, 20);
-  gl.enableVertexAttribArray(aPos);
-  gl.enableVertexAttribArray(aUV);
-  gl.enableVertexAttribArray(aParam);
-  gl.depthMask(true);
-  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, floorTex);
-  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, glyphTex);
-  gl.uniform1i(gl.getUniformLocation(cityProg, 'uTex'), 1); // floor uses unit 1
-  gl.drawArrays(gl.TRIANGLES, 0, 6);
-
-  gl.uniform1i(gl.getUniformLocation(cityProg, 'uTex'), 0);
-  gl.uniform1f(uTime, time);
-  gl.depthMask(false);
-  gl.enable(gl.CULL_FACE);
-  gl.bindBuffer(gl.ARRAY_BUFFER, cityVB);
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, cityIB);
-  gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 32, 0);
-  gl.vertexAttribPointer(aUV, 2, gl.FLOAT, false, 32, 12);
-  gl.vertexAttribPointer(aParam, 3, gl.FLOAT, false, 32, 20);
-  gl.drawElements(gl.TRIANGLES, idx.length, gl.UNSIGNED_SHORT, 0);
-  gl.disable(gl.CULL_FACE);
-  gl.depthMask(true);
-
-  // pulses
-  const pv = new Float32Array(MAXPULSES * 6 * 4);
-  let i = 0;
-  for (const p of pulses.slice(0, activePulses)) {
-    const cx = laneCenter(p.lane), hw = CELL * 0.12;
-    const put = (x, z, edge) => {
-      const dz = z - camZ;
-      const fade = Math.min(Math.max(dz / (CELL * 3), 0), 1) * (1 - Math.min(Math.max(dz / DEPTH, 0), 1) * 0.5);
-      pv[i++]=x; pv[i++]=0.07; pv[i++]=z; pv[i++]=0.38 * edge * fade;
-    };
-    put(cx-hw,p.z,0.2); put(cx+hw,p.z,0.2); put(cx-hw,p.z+p.len,1);
-    put(cx+hw,p.z,0.2); put(cx+hw,p.z+p.len,1); put(cx-hw,p.z+p.len,1);
-  }
-  gl.useProgram(pulseProg);
-  gl.uniformMatrix4fv(pVP, false, vp);
-  gl.uniform3f(gl.getUniformLocation(pulseProg, 'uPulse'), th.pulse[0], th.pulse[1], th.pulse[2]);
-  gl.uniform1f(gl.getUniformLocation(pulseProg, 'uBright'), BRIGHT);
-  gl.bindBuffer(gl.ARRAY_BUFFER, pulseVB);
-  gl.bufferData(gl.ARRAY_BUFFER, pv, gl.DYNAMIC_DRAW);
-  gl.vertexAttribPointer(pPos, 3, gl.FLOAT, false, 16, 0);
-  gl.vertexAttribPointer(pGlow, 1, gl.FLOAT, false, 16, 12);
-  gl.enableVertexAttribArray(pPos);
-  gl.enableVertexAttribArray(pGlow);
-  gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
-  gl.depthMask(false);
-  gl.drawArrays(gl.TRIANGLES, 0, activePulses * 6);
-  gl.depthMask(true);
-  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-
-  requestAnimationFrame(frame);
-}
-requestAnimationFrame(frame);
-setTimeout(() => document.getElementById('hint').style.opacity = 0, 4000);
-
-// ------------------------------------------------------------- settings
-(() => {
-  const $ = id => document.getElementById(id);
-  $('gear').onclick = () => {
-    const p = $('panel');
-    p.style.display = p.style.display === 'block' ? 'none' : 'block';
-  };
-  const bind = (id, label, get, set, fmt) => {
-    const el = $(id), val = $(label);
-    el.value = get();
-    val.textContent = fmt(get());
-    el.oninput = () => { set(+el.value); val.textContent = fmt(get()); };
-  };
-  const refresh = () => {
-    $('s_speed').value = SPEED; $('v_speed').textContent = SPEED + 'x';
-    $('s_density').value = DENSITY * 100; $('v_density').textContent = Math.round(DENSITY * 100) + '%';
-    $('s_scroll').value = SCROLL * 100; $('v_scroll').textContent = Math.round(SCROLL * 100) + '%';
-    $('s_pulses').value = activePulses; $('v_pulses').textContent = activePulses;
-    $('s_bright').value = BRIGHT * 100; $('v_bright').textContent = Math.round(BRIGHT * 100) + '%';
-    $('c_survey').checked = SURVEY; $('c_fog').checked = FOGON;
-    document.querySelectorAll('#themedots .dot').forEach((d, j) =>
-      d.classList.toggle('sel', j === THEME));
-  };
-  bind('s_speed', 'v_speed', () => SPEED, v => SPEED = v, v => v + 'x');
-  bind('s_density', 'v_density', () => DENSITY * 100,
-    v => { DENSITY = v / 100; buildCity(); uploadCity(); }, v => v + '%');
-  bind('s_scroll', 'v_scroll', () => SCROLL * 100, v => SCROLL = v / 100, v => v + '%');
-  bind('s_pulses', 'v_pulses', () => activePulses, v => activePulses = v, v => '' + v);
-  bind('s_bright', 'v_bright', () => BRIGHT * 100, v => BRIGHT = v / 100, v => v + '%');
-  $('c_survey').onchange = e => SURVEY = e.target.checked;
-  $('c_fog').onchange = e => FOGON = e.target.checked;
-  THEMES.forEach((t, i) => {
-    const d = document.createElement('div');
-    d.className = 'dot' + (i === THEME ? ' sel' : '');
-    d.title = t.name;
-    d.style.background = `rgb(${t.hi.map(c => c * 255 | 0).join(',')})`;
-    d.onclick = () => { THEME = i; refresh(); };
-    $('themedots').appendChild(d);
-  });
-  $('reset').onclick = () => {
-    SPEED = 9; DENSITY = 0.55; SCROLL = 0.35; activePulses = 18;
-    BRIGHT = 1.0; FOGON = true; SURVEY = true; THEME = 0;
-    buildCity(); uploadCity(); refresh();
-  };
-  refresh();
-})();
-</script>
 </body>
 </html>
