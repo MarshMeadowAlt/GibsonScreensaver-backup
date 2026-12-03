@@ -22,7 +22,9 @@ are clean-room reimplementations and contain no code from the original.
 **Why does my antivirus flag the APK?**
 The release APK is signed with a debug key and sideloaded, so it has no
 reputation with AV vendors. That's expected for any unsigned-reputation
-sideload. The app requests zero permissions and has no network code.
+sideload. The app requests zero permissions; its only network use is the
+optional built-in updater, which queries the GitHub API for the latest
+release.
 
 ## Using the ports
 
@@ -36,7 +38,7 @@ row — it also works as a standalone preview.
 
 **Can I use it as a live wallpaper?**
 Yes — long-press your home screen → Wallpapers → Live wallpapers →
-*Gibson Screensaver*.
+*Gibson Reborn*.
 
 **How do I use it on Linux?**
 `cd linux && make && ./gibson_screensaver`, or `sudo make install` to
@@ -60,8 +62,10 @@ See `README.md` — `cd android && ./gradlew assembleDebug`. You need a
 JDK 17+ and the Android SDK with platform 34.
 
 **Can I change the speed / density / colors?**
-The renderer exposes `speed`, `density`, and `scrollSpeed` parameters in
-`GibsonRenderer`. A settings UI is on the roadmap.
+Yes — every port has settings: the Android app has a full neon settings
+panel (fly speed, density, themes, graphics quality, FPS limit, and more),
+the web version has a settings panel behind the ⚙ icon, and the Linux
+port takes equivalent CLI flags (`gibson_screensaver --help`).
 
 **Can I contribute?**
 Yes — see CONTRIBUTING.md. Especially welcome: screenshots of the original

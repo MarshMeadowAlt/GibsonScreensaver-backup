@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guides — Gibson Screensaver Reborn</title>
+<meta name="description" content="Setup guides for every Gibson Screensaver Reborn port — Windows .scr, Android, Android TV, live wallpaper, Linux/xscreensaver, and self-hosting the web version.">
+<style>
+  :root { --bg:#04090e; --cyan:#59f3ff; --cyan-dim:#2e7a8c; --panel:rgba(10,34,44,.55); --line:#12333f; --text:#d8faff; --muted:#7fb3c4; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'Segoe UI',system-ui,sans-serif; background:var(--bg); color:var(--text); line-height:1.7; }
+  nav { display:flex; align-items:center; justify-content:space-between; padding:14px 26px; border-bottom:1px solid var(--line); flex-wrap:wrap; gap:8px; }
+  .brand { font:700 1.05rem 'Consolas',monospace; letter-spacing:.22em; color:var(--cyan); text-decoration:none; }
+  .nav-links a { color:var(--muted); text-decoration:none; font:500 .85rem 'Consolas',monospace; padding:7px 13px; }
+  .nav-links a:hover { color:var(--text); }
+  main { max-width:800px; margin:0 auto; padding:60px 24px 90px; }
+  h1 { font:700 1.9rem 'Consolas',monospace; color:var(--text); }
+  .lede { color:var(--cyan-dim); font:.78rem 'Consolas',monospace; margin-top:6px; }
+  h2 { margin-top:44px; font:700 1.15rem 'Consolas',monospace; color:var(--cyan); border-left:3px solid var(--cyan-dim); padding-left:12px; }
+  p { margin-top:10px; color:var(--muted); font-size:.93rem; }
+  p b, li b { color:var(--text); }
+  ol { margin:12px 0 0 22px; color:var(--muted); font-size:.93rem; }
+  li { margin-top:7px; }
+  a { color:var(--cyan); }
+  code { font-family:'Consolas',monospace; background:rgba(89,243,255,.09); padding:1px 6px; border-radius:4px; font-size:.86em; }
+  pre { margin-top:12px; background:#03070b; border:1px solid var(--line); border-radius:10px; padding:16px 18px; overflow-x:auto; }
+  pre code { background:none; padding:0; font-size:.85rem; color:var(--cyan); }
+  table { width:100%; border-collapse:collapse; margin-top:14px; font-size:.87rem; }
+  th { text-align:left; font:700 .75rem 'Consolas',monospace; letter-spacing:.1em; color:var(--cyan); border-bottom:1px solid var(--line); padding:8px 10px; }
+  td { color:var(--muted); border-bottom:1px solid rgba(18,51,63,.5); padding:8px 10px; vertical-align:top; }
+  .note { margin-top:14px; padding:13px 16px; border:1px solid var(--line); border-radius:10px; background:var(--panel); color:var(--muted); font-size:.87rem; }
+</style>
+</head>
+<body>
+<nav>
+  <a class="brand" href="/">GIBSON REBORN</a>
+  <div class="nav-links">
+    <a href="/">Home</a>
+    <a href="/guides.html">Guides</a>
+    <a href="/faq.html">FAQ</a>
+    <a href="/terms.html">Terms</a>
+    <a href="/privacy.html">Privacy</a>
+    <a href="/screensaver.html">Launch ▶</a>
+  </div>
+</nav>
+<main>
+  <h1>Guides</h1>
+  <p class="lede">Mirrors <a href="https://github.com/MarshMeadow/GibsonScreensaver/blob/main/docs/GUIDES.md">docs/GUIDES.md</a> on GitHub — that's the authoritative version.</p>
+
+  <h2>Original screensaver on Windows</h2>
+  <ol>
+    <li>Download <code>Gibson.Screen.Saver.scr</code> — from the <a href="https://github.com/MarshMeadow/GibsonScreensaver/releases">vnotavalable release</a> or <code>original/</code> in the repo.</li>
+    <li>Right-click the file → <b>Install</b>. Windows opens Screen Saver Settings with it already selected.</li>
+    <li>Manual method: copy the file to <code>C:\Windows\System32</code>, then Settings → Personalization → Lock screen → Screen saver and pick it.</li>
+    <li>To configure: the original had a settings dialog with <b>Reflections</b>, <b>Show FPS</b>, and <b>Number of Pulses</b> sliders, persisted under <code>HKCU\SOFTWARE\Gibson Screen Saver</code>.</li>
+  </ol>
+
+  <h2>Android screensaver (Daydream)</h2>
+  <ol>
+    <li>Install the APK from <a href="https://github.com/MarshMeadow/GibsonScreensaver/releases">Releases</a> (or build it — see the README).</li>
+    <li>Settings → Display → <b>Screen saver</b> → choose <i>Gibson Reborn</i>.</li>
+    <li>To trigger manually: Settings → Screen saver → <i>Start now</i>.</li>
+  </ol>
+  <p>Samsung: Settings → Display → Screen saver (under Advanced features on some models). Stock Android: Settings → Display → Screen saver.</p>
+
+  <h2>Android TV</h2>
+  <ol>
+    <li>Sideload the APK (<code>adb install</code> works from a PC).</li>
+    <li>Settings → Device Preferences → Screen saver → <i>Gibson Reborn</i>.</li>
+    <li>Or launch it directly — the app has a leanback launcher entry and appears in the TV app row.</li>
+  </ol>
+
+  <h2>Live wallpaper</h2>
+  <ol>
+    <li>Long-press your home screen → Wallpapers → Live wallpapers.</li>
+    <li>Pick <i>Gibson Reborn</i> → Set wallpaper.</li>
+  </ol>
+
+  <h2>Linux / xscreensaver</h2>
+  <pre><code>cd linux
+sudo apt install libgl1-mesa-dev libx11-dev   # Debian/Ubuntu
+make
+./gibson_screensaver                          # run fullscreen
+sudo make install                             # register with xscreensaver</code></pre>
+  <p>After <code>make install</code> it appears in xscreensaver-demo's hack list. To test window embedding: <code>xwininfo</code> → pick a window, pass its ID: <code>./gibson_screensaver --window-id 0x...</code></p>
+  <p>All the tunables are CLI flags — run <code>./gibson_screensaver --help</code> (e.g. <code>--theme magenta --density 70 --fps 60</code>).</p>
+
+  <h2>Web version / self-hosting</h2>
+  <pre><code>cd web &amp;&amp; python -m http.server 8000
+# open http://localhost:8000/screensaver.html</code></pre>
+  <p>To host permanently: drop the <code>web/</code> folder on GitHub Pages, Netlify, any static host, or an existing site. No build step, no dependencies.</p>
+
+  <h2>Extracting resources from the original .scr yourself</h2>
+  <p>The <code>.scr</code> is a normal PE executable; resources live in <code>.rsrc</code>:</p>
+  <pre><code>import pefile
+pe = pefile.PE("Gibson.Screen.Saver.scr")
+for rsrc in pe.DIRECTORY_ENTRY_RESOURCE.entries:
+    ...  # walk to RCDATA entries 112, 114, 128, 130 — raw 24-bit BMP pixel data</code></pre>
+  <p>Full walkthrough: <a href="https://github.com/MarshMeadow/GibsonScreensaver/blob/main/docs/REVERSE-ENGINEERING.md">docs/REVERSE-ENGINEERING.md</a>.</p>
+
+  <h2>Recommended settings</h2>
+  <p>Tested on a Galaxy S22 Ultra — found in the app's <b>Settings</b>, or the ⚙ icon on the web version:</p>
+  <table>
+    <tr><th>Setting</th><th>Recommended</th><th>Notes</th></tr>
+    <tr><td>Fly speed</td><td><b>9x</b> (default)</td><td>15–20x feels closer to the film's rapid cuts; below 5x gets sleepy</td></tr>
+    <tr><td>Tower density</td><td><b>60–70%</b></td><td>~40% for older/slower devices</td></tr>
+    <tr><td>Code scroll speed</td><td><b>35%</b> (default)</td><td>Matches the original's drift</td></tr>
+    <tr><td>Number of pulses</td><td><b>18</b> (default); up to <b>30</b> on TVs</td><td>Pulses sell the "data flowing" look on big screens</td></tr>
+    <tr><td>Skyline survey</td><td><b>On</b></td><td>The signature rise-above-the-city moment</td></tr>
+    <tr><td>Theme</td><td>Classic Cyan</td><td>Da Vinci Magenta is the film's virus color</td></tr>
+  </table>
+  <div class="note"><b>Power/battery:</b> as a Daydream or wallpaper it renders at display refresh (up to 120fps). On battery, lowering pulse count and density — or capping FPS — is the cheapest way to cut GPU load. On TV boxes, leave defaults.</div>
+</main>
+</body>
+</html>
