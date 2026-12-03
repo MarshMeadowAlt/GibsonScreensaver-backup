@@ -315,7 +315,24 @@ class SettingsActivity : Activity() {
             })
         }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
         addView(Spinner(context).apply {
-            adapter = ArrayAdapter(context, android.R.layout.simple_spinner_dropdown_item, items)
+            adapter = object : ArrayAdapter<String>(
+                context, android.R.layout.simple_spinner_item, items,
+            ) {
+                override fun getView(pos: Int, cv: View?, parent: android.view.ViewGroup): View {
+                    val t = (super.getView(pos, cv, parent) as TextView)
+                    t.setTextColor(accent)
+                    t.textSize = 14f
+                    t.setPadding(16.d(), 8.d(), 8.d(), 8.d())
+                    return t
+                }
+                override fun getDropDownView(pos: Int, cv: View?, parent: android.view.ViewGroup): View {
+                    val t = (super.getDropDownView(pos, cv, parent) as TextView)
+                    t.setTextColor(textHi)
+                    t.setBackgroundColor(0xFF0A1B24.toInt())
+                    t.setPadding(20.d(), 14.d(), 20.d(), 14.d())
+                    return t
+                }
+            }
             setSelection(selected)
             onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
                 override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) {

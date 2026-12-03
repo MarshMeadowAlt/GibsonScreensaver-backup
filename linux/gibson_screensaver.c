@@ -275,7 +275,7 @@ static double now_sec(void) {
 }
 
 static void usage(const char *prog) {
-    printf("Gibson Screensaver Reborn — Linux port\n"
+    printf("Gibson Screensaver Reborn v0.3.0 — Linux port\n"
            "inspired port of the original ~2005 Windows .scr (author unknown)\n\n"
            "usage: %s [options]\n"
            "  --window-id <id>   render into an existing window (xscreensaver)\n"
