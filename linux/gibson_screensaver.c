@@ -202,7 +202,7 @@ static const char *CITY_VERT =
 "attribute vec3 aPos; attribute vec2 aUV; attribute vec3 aParam;\n"
 "varying vec2 vUV; varying vec3 vParam; varying vec3 vTint; varying float vFog;\n"
 "void main(){ vec3 p=aPos; if(aParam.y>-1.5) p.z=uCam.z+mod(aPos.z-uCam.z,uDepth);\n"
-" gl_Position=uVP*vec4(p,1.0); vUV=vec2(aUV.x,aUV.y-uTime*aParam.x);\n"
+" gl_Position=uVP*vec4(p,1.0); vUV=vec2(aUV.x,aUV.y-mod(uTime*aParam.x,1.0));\n"
 " vParam=aParam; vTint=mix(uTintLo,uTintHi,aParam.z);\n"
 " float d=p.z-uCam.z; vFog=exp(-d*d*uFog); }\n";
 static const char *CITY_FRAG =
@@ -212,9 +212,11 @@ static const char *CITY_FRAG =
 " if(vParam.y<-1.5){ vec3 t=texture2D(uTex,vUV).rgb; c=vec4(t*0.8*uFloor+vec3(0.004,0.012,0.03),1.0);}\n"
 " else if(vParam.y<-0.5){ vec3 tt=texture2D(uTex,vec2(fract(vUV.x),fract(vUV.y))).rgb;\n"
 "  c=vec4(vTint*(0.22+dot(tt,vec3(0.4))*0.5),0.92);}\n"
-" else{ vec4 t=texture2D(uTex,vec2(fract(vUV.x),fract(vUV.y)));\n"
-"  float l=dot(t.rgb,vec3(0.3,0.6,0.1));\n"
-"  c=vec4(vTint*(0.30+l*1.9)*vParam.y+t.rgb*0.9,0.72+l*0.26);}\n"
+" else{ vec2 suv=vec2(fract(vUV.x),fract(vUV.y)); vec4 t=texture2D(uTex,suv);\n"
+"  float mf=max(fwidth(vUV.x),fwidth(vUV.y));\n"
+"  float dt=clamp(1.0-(mf-0.015)*22.0,0.0,1.0);\n"
+"  float l=mix(0.35,dot(t.rgb,vec3(0.3,0.6,0.1)),dt);\n"
+"  c=vec4(vTint*(0.30+l*1.9)*vParam.y+mix(t.rgb*0.4,t.rgb,dt)*0.9,0.72+l*0.26);}\n"
 " c.rgb=mix(vec3(0.012,0.03,0.07),c.rgb,clamp(vFog,0.0,1.0)); c.rgb*=uBright; gl_FragColor=c;}\n";
 static const char *PULSE_VERT =
 "uniform mat4 uVP; attribute vec3 aPos; attribute float aGlow; varying float vGlow;\n"
@@ -478,7 +480,7 @@ int main(int argc, char **argv) {
             float cx = lane_center(pulses[i].lane), hw = CELL * 0.12f;
             #define PV(x,z,e) do{ float dz_=(z)-camZ; float f_=(dz_/(CELL*3.f)); if(f_<0)f_=0; if(f_>1)f_=1; \
                 float ff_=(dz_/DEPTH); if(ff_<0)ff_=0; if(ff_>1)ff_=1; f_*=(1.f-ff_*0.5f); \
-                pv[pi++]=x;pv[pi++]=0.03f;pv[pi++]=z;pv[pi++]=0.38f*(e)*f_; }while(0)
+                pv[pi++]=x;pv[pi++]=0.07f;pv[pi++]=z;pv[pi++]=0.38f*(e)*f_; }while(0)
             PV(cx-hw,pulses[i].z,0.2f); PV(cx+hw,pulses[i].z,0.2f); PV(cx-hw,pulses[i].z+pulses[i].len,1.f);
             PV(cx+hw,pulses[i].z,0.2f); PV(cx+hw,pulses[i].z+pulses[i].len,1.f); PV(cx-hw,pulses[i].z+pulses[i].len,1.f);
         }

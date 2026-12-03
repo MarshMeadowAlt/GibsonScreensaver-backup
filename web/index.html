@@ -102,6 +102,11 @@ const rng = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff
 const laneIsClear = c => c % 4 === 2;
 const laneCenter  = c => c * CELL + CELL / 2;
 
+// -------------------------------------------------------------------- gl
+const canvas = document.getElementById('gl');
+const gl = canvas.getContext('webgl', { antialias: true });
+if (!gl) document.getElementById('hint').textContent = 'WebGL not available';
+
 // ------------------------------------------------------------- shaders
 const CITY_VERT = `
 uniform mat4 uVP; uniform vec3 uCam; uniform float uTime; uniform float uDepth;
@@ -112,14 +117,18 @@ void main() {
   vec3 p = aPos;
   if (aParam.y > -1.5) p.z = uCam.z + mod(aPos.z - uCam.z, uDepth);
   gl_Position = uVP * vec4(p, 1.0);
-  vUV = vec2(aUV.x, aUV.y - uTime * aParam.x);
+  // wraps at 1.0 — same output (sampled via fract) but keeps mediump
+  // UVs small so they don't jitter as uTime grows
+  vUV = vec2(aUV.x, aUV.y - mod(uTime * aParam.x, 1.0));
   vParam = aParam;
   vTint = mix(uTintLo, uTintHi, aParam.z);
   float dist = p.z - uCam.z;
   vFog = exp(-dist * dist * uFog);
 }`;
 
-const CITY_FRAG = `
+// detail-fade needs OES_standard_derivatives; fallback keeps full detail
+const DERIV = gl.getExtension('OES_standard_derivatives') !== null;
+const CITY_FRAG = (DERIV ? '#extension GL_OES_standard_derivatives : enable\n' : '') + `
 precision mediump float;
 uniform sampler2D uTex; uniform vec3 uFloor; uniform float uBright;
 varying vec2 vUV; varying vec3 vParam; varying vec3 vTint; varying float vFog;
@@ -132,9 +141,14 @@ void main() {
     vec3 tt = texture2D(uTex, vec2(fract(vUV.x), fract(vUV.y))).rgb;
     c = vec4(vTint * (0.22 + dot(tt, vec3(0.4)) * 0.5), 0.92);
   } else {
-    vec4 tex = texture2D(uTex, vec2(fract(vUV.x), fract(vUV.y)));
-    float lum = dot(tex.rgb, vec3(0.3, 0.6, 0.1));
-    c = vec4(vTint * (0.30 + lum * 1.9) * vParam.y + tex.rgb * 0.9, 0.72 + lum * 0.26);
+    vec2 suv = vec2(fract(vUV.x), fract(vUV.y));
+    vec4 tex = texture2D(uTex, suv);
+    // grazing faces smear glyph rows into streaks — fade detail to clean glass
+    float mf = ${DERIV ? 'max(fwidth(vUV.x), fwidth(vUV.y))' : '0.0'};
+    float detail = clamp(1.0 - (mf - 0.015) * 22.0, 0.0, 1.0);
+    float lum = mix(0.35, dot(tex.rgb, vec3(0.3, 0.6, 0.1)), detail);
+    c = vec4(vTint * (0.30 + lum * 1.9) * vParam.y + mix(tex.rgb * 0.4, tex.rgb, detail) * 0.9,
+             0.72 + lum * 0.26);
   }
   c.rgb = mix(vec3(0.012,0.03,0.07), c.rgb, clamp(vFog, 0.0, 1.0));
   c.rgb *= uBright;
@@ -246,11 +260,7 @@ function resetPulse(p, anywhere) {
 }
 pulses.forEach(p => resetPulse(p, true));
 
-// -------------------------------------------------------------------- gl
-const canvas = document.getElementById('gl');
-const gl = canvas.getContext('webgl', { antialias: true });
-if (!gl) document.getElementById('hint').textContent = 'WebGL not available';
-
+// ------------------------------------------------------------------ link
 const cityProg = link(gl, CITY_VERT, CITY_FRAG);
 const pulseProg = link(gl, PULSE_VERT, PULSE_FRAG);
 const aPos = gl.getAttribLocation(cityProg, 'aPos');
@@ -411,7 +421,7 @@ function frame(ts) {
     const put = (x, z, edge) => {
       const dz = z - camZ;
       const fade = Math.min(Math.max(dz / (CELL * 3), 0), 1) * (1 - Math.min(Math.max(dz / DEPTH, 0), 1) * 0.5);
-      pv[i++]=x; pv[i++]=0.03; pv[i++]=z; pv[i++]=0.38 * edge * fade;
+      pv[i++]=x; pv[i++]=0.07; pv[i++]=z; pv[i++]=0.38 * edge * fade;
     };
     put(cx-hw,p.z,0.2); put(cx+hw,p.z,0.2); put(cx-hw,p.z+p.len,1);
     put(cx+hw,p.z,0.2); put(cx+hw,p.z+p.len,1); put(cx-hw,p.z+p.len,1);

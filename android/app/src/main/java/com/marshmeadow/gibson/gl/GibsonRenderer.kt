@@ -239,7 +239,10 @@ class GibsonRenderer(
             // camera; the floor (param.y == -2) is repositioned on the CPU
             if (aParam.y > -1.5) p.z = uCam.z + mod(aPos.z - uCam.z, uDepth);
             gl_Position = uVP * vec4(p, 1.0);
-            vUV = vec2(aUV.x, aUV.y - uTime * aParam.x);
+            // scroll offset wraps at 1.0 — identical output (faces sample
+            // with fract()) but keeps mediump UVs small so they don't
+            // jitter as uTime grows
+            vUV = vec2(aUV.x, aUV.y - mod(uTime * aParam.x, 1.0));
             vParam = aParam;
             vTint = mix(uTintLo, uTintHi, aParam.z);
             float dist = p.z - uCam.z;
@@ -247,7 +250,12 @@ class GibsonRenderer(
         }
     """.trimIndent()
 
-    private val cityFrag = """
+    private fun cityFrag(derivatives: Boolean): String {
+        // heavily-minified grazing faces smear glyph rows into streaks —
+        // fade detail out so they read as clean glass instead of rows.
+        // needs OES_standard_derivatives; fallback below assumes full detail.
+        val minif = if (derivatives) "max(fwidth(vUV.x), fwidth(vUV.y))" else "0.0"
+        return (if (derivatives) "#extension GL_OES_standard_derivatives : enable\n" else "") + """
         precision mediump float;
         uniform sampler2D uTex;
         uniform vec3 uFloor;
@@ -265,9 +273,14 @@ class GibsonRenderer(
                 vec3 tt = texture2D(uTex, vec2(fract(vUV.x), fract(vUV.y))).rgb;
                 c = vec4(vTint * (0.22 + dot(tt, vec3(0.4)) * 0.5), 0.92);
             } else {                        // tower sides: scrolling glyph glow
-                vec4 tex = texture2D(uTex, vec2(fract(vUV.x), fract(vUV.y)));
+                vec2 suv = vec2(fract(vUV.x), fract(vUV.y));
+                vec4 tex = texture2D(uTex, suv);
+                float minif = $minif;
+                float detail = clamp(1.0 - (minif - 0.015) * 22.0, 0.0, 1.0);
                 float lum = dot(tex.rgb, vec3(0.3, 0.6, 0.1));
-                c = vec4(vTint * (0.42 + lum * 1.9) * vParam.y + tex.rgb * 1.0,
+                lum = mix(0.35, lum, detail);
+                vec3 texc = mix(tex.rgb * 0.4, tex.rgb, detail);
+                c = vec4(vTint * (0.42 + lum * 1.9) * vParam.y + texc * 1.0,
                          0.72 + lum * 0.26);
             }
             c.rgb = mix(vec3(0.012, 0.03, 0.07), c.rgb, clamp(vFog, 0.0, 1.0));
@@ -275,6 +288,7 @@ class GibsonRenderer(
             gl_FragColor = c;
         }
     """.trimIndent()
+    }
 
     private val pulseVert = """
         uniform mat4 uVP;
@@ -301,7 +315,11 @@ class GibsonRenderer(
 
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
         buildCity()
-        cityProgram = GlUtils.linkProgram(cityVert, cityFrag)
+        cityProgram = try {
+            GlUtils.linkProgram(cityVert, cityFrag(true))
+        } catch (e: RuntimeException) {
+            GlUtils.linkProgram(cityVert, cityFrag(false)) // no derivative ext
+        }
         pulseProgram = GlUtils.linkProgram(pulseVert, pulseFrag)
         // authentic textures extracted from the original 2005 .scr (see original/),
         // with procedural fallbacks if the assets are missing
@@ -503,7 +521,7 @@ class GibsonRenderer(
                 val dz = z - camZ
                 val fade = (dz / (cell * 3f)).coerceIn(0f, 1f) *
                     (1f - (dz / depth).coerceIn(0f, 1f) * 0.5f)
-                pulseVerts.put(x); pulseVerts.put(0.03f); pulseVerts.put(z)
+                pulseVerts.put(x); pulseVerts.put(0.07f); pulseVerts.put(z)
                 pulseVerts.put(0.38f * edge * fade)
             }
             v(cx - hw, p.z, 0.2f); v(cx + hw, p.z, 0.2f); v(cx - hw, p.z + p.len, 1f)
