@@ -179,21 +179,23 @@ static GLuint link_prog(const char *vs, const char *fs) {
 }
 
 static const char *CITY_VERT =
-"uniform mat4 uVP; uniform vec3 uCam; uniform float uTime;\n"
+"uniform mat4 uVP; uniform vec3 uCam; uniform float uTime; uniform float uDepth;\n"
 "attribute vec3 aPos; attribute vec2 aUV; attribute vec3 aParam;\n"
 "varying vec2 vUV; varying vec3 vParam; varying vec3 vTint; varying float vFog;\n"
-"void main(){ gl_Position=uVP*vec4(aPos,1.0); vUV=vec2(aUV.x,aUV.y-uTime*aParam.x);\n"
+"void main(){ vec3 p=aPos; if(aParam.y>-1.5) p.z=uCam.z+mod(aPos.z-uCam.z,uDepth);\n"
+" gl_Position=uVP*vec4(p,1.0); vUV=vec2(aUV.x,aUV.y-uTime*aParam.x);\n"
 " vParam=aParam; vTint=mix(vec3(0.05,0.72,0.82),vec3(0.25,0.95,1.0),aParam.z);\n"
-" float d=aPos.z-uCam.z; vFog=exp(-d*d*0.00045); }\n";
+" float d=p.z-uCam.z; vFog=exp(-d*d*0.00028); }\n";
 static const char *CITY_FRAG =
 "precision mediump float; uniform sampler2D uTex;\n"
 "varying vec2 vUV; varying vec3 vParam; varying vec3 vTint; varying float vFog;\n"
 "void main(){ vec4 c;\n"
 " if(vParam.y<-1.5){ vec3 t=texture2D(uTex,vUV).rgb; c=vec4(t*0.8+vec3(0.004,0.012,0.03),1.0);}\n"
-" else if(vParam.y<-0.5){ c=vec4(vTint*1.1,0.9);}\n"
+" else if(vParam.y<-0.5){ vec3 tt=texture2D(uTex,vec2(fract(vUV.x),fract(vUV.y))).rgb;\n"
+"  c=vec4(vTint*(0.22+dot(tt,vec3(0.4))*0.5),0.92);}\n"
 " else{ vec4 t=texture2D(uTex,vec2(fract(vUV.x),fract(vUV.y)));\n"
 "  float l=dot(t.rgb,vec3(0.3,0.6,0.1));\n"
-"  c=vec4(vTint*(0.45+l*1.4)*vParam.y+t.rgb*0.7,0.60+l*0.35);}\n"
+"  c=vec4(vTint*(0.30+l*1.9)*vParam.y+t.rgb*0.9,0.72+l*0.26);}\n"
 " c.rgb=mix(vec3(0.012,0.03,0.07),c.rgb,clamp(vFog,0.0,1.0)); gl_FragColor=c;}\n";
 static const char *PULSE_VERT =
 "uniform mat4 uVP; attribute vec3 aPos; attribute float aGlow; varying float vGlow;\n"
@@ -302,12 +304,11 @@ int main(int argc, char **argv) {
     GLint pGlow = glGetAttribLocation(pulse_prog, "aGlow");
     GLint pVP = glGetUniformLocation(pulse_prog, "uVP");
 
-    /* floor quad, same layout */
-    float fw = COLS * CELL, fl2 = DEPTH, ur = COLS / 4.0f, vr = ROWS / 4.0f;
+    /* floor quad follows the camera — rebuilt each frame below */
+    float fw = COLS * CELL, ur = COLS / 4.0f;
     float floor_v[48];
-    int fi = 0;
+    int fi;
     #define FV(x,z,u,vv) do{floor_v[fi++]=x;floor_v[fi++]=0;floor_v[fi++]=z;floor_v[fi++]=u;floor_v[fi++]=vv;floor_v[fi++]=0;floor_v[fi++]=-2;floor_v[fi++]=0;}while(0)
-    FV(0,0,0,0); FV(fw,0,ur,0); FV(fw,fl2,ur,vr); FV(0,0,0,0); FV(fw,fl2,ur,vr); FV(0,fl2,0,vr);
 
     glEnable(GL_DEPTH_TEST); glDepthFunc(GL_LEQUAL);
     glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
@@ -358,8 +359,15 @@ int main(int argc, char **argv) {
         for (int i = 0; i < PULSES; i++) { pulses[i].z += pulses[i].v * dt; if (pulses[i].z > camZ + DEPTH) pulse_reset(&pulses[i], 0); }
 
         glUseProgram(city_prog);
+        fi = 0;
+        { float z0 = camZ - CELL * 4.0f, z1 = camZ + DEPTH;
+          float v0 = z0 / (CELL * 4.0f), v1 = z1 / (CELL * 4.0f);
+          FV(0,z0,0,v0); FV(fw,z0,ur,v0); FV(fw,z1,ur,v1);
+          FV(0,z0,0,v0); FV(fw,z1,ur,v1); FV(0,z1,0,v1); }
+
         glUniformMatrix4fv(uVP, 1, GL_FALSE, vp);
         glUniform3f(uCam, lane_x, 0, camZ);
+        glUniform1f(glGetUniformLocation(city_prog, "uDepth"), DEPTH);
         glUniform1f(uTime, 0);
         glUniform1i(uTex, 1);
         glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, floor_tex);

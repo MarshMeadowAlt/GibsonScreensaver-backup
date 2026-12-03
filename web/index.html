@@ -40,16 +40,18 @@ const laneCenter  = c => c * CELL + CELL / 2;
 
 // ------------------------------------------------------------- shaders
 const CITY_VERT = `
-uniform mat4 uVP; uniform vec3 uCam; uniform float uTime;
+uniform mat4 uVP; uniform vec3 uCam; uniform float uTime; uniform float uDepth;
 attribute vec3 aPos; attribute vec2 aUV; attribute vec3 aParam;
 varying vec2 vUV; varying vec3 vParam; varying vec3 vTint; varying float vFog;
 void main() {
-  gl_Position = uVP * vec4(aPos, 1.0);
+  vec3 p = aPos;
+  if (aParam.y > -1.5) p.z = uCam.z + mod(aPos.z - uCam.z, uDepth);
+  gl_Position = uVP * vec4(p, 1.0);
   vUV = vec2(aUV.x, aUV.y - uTime * aParam.x);
   vParam = aParam;
   vTint = mix(vec3(0.05,0.72,0.82), vec3(0.25,0.95,1.0), aParam.z);
-  float dist = aPos.z - uCam.z;
-  vFog = exp(-dist * dist * 0.00045);
+  float dist = p.z - uCam.z;
+  vFog = exp(-dist * dist * 0.00028);
 }`;
 
 const CITY_FRAG = `
@@ -62,11 +64,12 @@ void main() {
     vec3 t = texture2D(uTex, vUV).rgb;
     c = vec4(t * 0.8 + vec3(0.004,0.012,0.03), 1.0);
   } else if (vParam.y < -0.5) {
-    c = vec4(vTint * 1.1, 0.9);
+    vec3 tt = texture2D(uTex, vec2(fract(vUV.x), fract(vUV.y))).rgb;
+    c = vec4(vTint * (0.22 + dot(tt, vec3(0.4)) * 0.5), 0.92);
   } else {
     vec4 tex = texture2D(uTex, vec2(fract(vUV.x), fract(vUV.y)));
     float lum = dot(tex.rgb, vec3(0.3, 0.6, 0.1));
-    c = vec4(vTint * (0.45 + lum * 1.4) * vParam.y + tex.rgb * 0.7, 0.60 + lum * 0.35);
+    c = vec4(vTint * (0.30 + lum * 1.9) * vParam.y + tex.rgb * 0.9, 0.72 + lum * 0.26);
   }
   c.rgb = mix(vec3(0.012,0.03,0.07), c.rgb, clamp(vFog, 0.0, 1.0));
   gl_FragColor = c;
@@ -154,14 +157,17 @@ const verts = [], idx = [];
   }
 })();
 
-// floor quad: same vertex layout, param.y = -2 marks "textured solid"
-const floorVerts = (() => {
-  const a = [], fw = COLS*CELL, fl = DEPTH, ur = COLS/4, vr = ROWS/4;
-  const v = (x,z,u,vv) => a.push(x,0,z,u,vv,0,-2,0);
-  v(0,0,0,0); v(fw,0,ur,0); v(fw,fl,ur,vr);
-  v(0,0,0,0); v(fw,fl,ur,vr); v(0,fl,0,vr);
-  return new Float32Array(a);
-})();
+// floor quad follows the camera (param.y = -2 marks "textured solid");
+// rebuilt every frame so it never slides or collapses under the wrap
+const floorVerts = new Float32Array(6 * 8);
+function buildFloor(z0, z1) {
+  const fw = COLS * CELL, ur = COLS / 4;
+  const v0 = z0 / (CELL * 4), v1 = z1 / (CELL * 4);
+  const a = floorVerts; let i = 0;
+  const v = (x, z, u, vv) => { a[i++]=x; a[i++]=0; a[i++]=z; a[i++]=u; a[i++]=vv; a[i++]=0; a[i++]=-2; a[i++]=0; };
+  v(0,z0,0,v0); v(fw,z0,ur,v0); v(fw,z1,ur,v1);
+  v(0,z0,0,v0); v(fw,z1,ur,v1); v(0,z1,0,v1);
+}
 
 const pulses = Array.from({length: PULSES}, () => ({ lane:0, z:0, v:0, len:0 }));
 function resetPulse(p, anywhere) {
@@ -197,7 +203,7 @@ gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, cityIB);
 gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW);
 const floorVB = gl.createBuffer();
 gl.bindBuffer(gl.ARRAY_BUFFER, floorVB);
-gl.bufferData(gl.ARRAY_BUFFER, floorVerts, gl.STATIC_DRAW);
+gl.bufferData(gl.ARRAY_BUFFER, floorVerts, gl.DYNAMIC_DRAW);
 const pulseVB = gl.createBuffer();
 
 function makeTex(unit, wrap) {
@@ -272,8 +278,11 @@ function frame(ts) {
   gl.useProgram(cityProg);
   gl.uniformMatrix4fv(uVP, false, vp);
   gl.uniform3f(uCam, laneX, 0, camZ);
+  gl.uniform1f(gl.getUniformLocation(cityProg, 'uDepth'), DEPTH);
   gl.uniform1f(uTime, 0);
+  buildFloor(camZ - CELL * 4, camZ + DEPTH);
   gl.bindBuffer(gl.ARRAY_BUFFER, floorVB);
+  gl.bufferSubData(gl.ARRAY_BUFFER, 0, floorVerts);
   gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 32, 0);
   gl.vertexAttribPointer(aUV, 2, gl.FLOAT, false, 32, 12);
   gl.vertexAttribPointer(aParam, 3, gl.FLOAT, false, 32, 20);
