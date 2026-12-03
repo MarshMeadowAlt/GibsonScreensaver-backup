@@ -141,6 +141,34 @@ body.fx-enter { opacity: 0; }
 .gallery a:hover img { transform: scale(1.035); }
 .gallery img { transition: transform .4s ease; }
 
+/* ---------- Nav: burger menu + secondary links ---------- */
+.nav-burger {
+  display: none;
+  background: rgba(89,243,255,.08); border: 1px solid var(--fx-cyan-dim);
+  border-radius: 8px;
+  color: var(--fx-cyan); font: 700 1.15rem 'Consolas', monospace;
+  padding: 6px 13px; cursor: pointer; line-height: 1;
+  text-shadow: 0 0 8px rgba(89,243,255,.6);
+}
+.nav-links a.nav-sub { display: none; }
+
+@media (max-width: 760px) {
+  nav { position: relative; }
+  .nav-burger { display: inline-block; }
+  .nav-links {
+    display: none;
+    position: absolute; top: 100%; right: 0; left: 0;
+    flex-direction: column; align-items: stretch;
+    background: rgba(4, 9, 14, .97);
+    border-bottom: 1px solid var(--fx-line);
+    padding: 8px 14px 12px; gap: 2px;
+  }
+  .nav-links.open { display: flex; }
+  .nav-links a { padding: 10px 12px !important; font-size: .9rem !important; }
+  .nav-links a.nav-sub { display: block; }
+  .nav-links a.cta { text-align: center; margin-top: 6px; }
+}
+
 /* ---------- Reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
   .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }

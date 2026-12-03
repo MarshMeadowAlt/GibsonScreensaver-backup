@@ -1,0 +1,14 @@
+# Friendly download URLs — always point at the latest release
+# (/latest resolves via GitHub's releases/latest/download → newest tag)
+
+/latest      https://github.com/MarshMeadow/GibsonScreensaver/releases/latest/download/GibsonReborn-latest.apk  302
+/apk         https://github.com/MarshMeadow/GibsonScreensaver/releases/latest/download/GibsonReborn-latest.apk  302
+/android     https://github.com/MarshMeadow/GibsonScreensaver/releases/latest/download/GibsonReborn-latest.apk  302
+/windows     https://github.com/MarshMeadow/GibsonScreensaver/releases/download/vnotavalable/Gibson.Screen.Saver.scr  302
+/linux       https://raw.githubusercontent.com/MarshMeadow/GibsonScreensaver/main/linux/gibson_screensaver.c  302
+/web         /screensaver.html  302
+/releases    /#updates  302
+
+# Homepage lives behind verification at /h0m3
+/h0m3        /h0m3.html  200
+/home        /h0m3       301

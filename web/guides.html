@@ -25,12 +25,14 @@
   code { font-family:'Consolas',monospace; background:rgba(89,243,255,.09); padding:1px 6px; border-radius:4px; font-size:.86em; }
   pre { margin-top:12px; background:#03070b; border:1px solid var(--line); border-radius:10px; padding:16px 18px; overflow-x:auto; }
   pre code { background:none; padding:0; font-size:.85rem; color:var(--cyan); }
-  table { width:100%; border-collapse:collapse; margin-top:14px; font-size:.87rem; }
+  .tablewrap { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+  table { width:100%; min-width:560px; border-collapse:collapse; margin-top:14px; font-size:.87rem; }
   th { text-align:left; font:700 .75rem 'Consolas',monospace; letter-spacing:.1em; color:var(--cyan); border-bottom:1px solid var(--line); padding:8px 10px; }
   td { color:var(--muted); border-bottom:1px solid rgba(18,51,63,.5); padding:8px 10px; vertical-align:top; }
   .note { margin-top:14px; padding:13px 16px; border:1px solid var(--line); border-radius:10px; background:var(--panel); color:var(--muted); font-size:.87rem; }
 </style>
 <link rel="stylesheet" href="fx.css">
+<script src="gate.js" defer></script>
 <script src="fx.js" defer></script>
 </head>
 <body data-boot="loading field manuals...">
@@ -40,8 +42,8 @@
     <a href="/">Home</a>
     <a href="/guides.html">Guides</a>
     <a href="/faq.html">FAQ</a>
-    <a href="/terms.html">Terms</a>
-    <a href="/privacy.html">Privacy</a>
+    <a class="nav-sub" href="/terms.html">Terms</a>
+    <a class="nav-sub" href="/privacy.html">Privacy</a>
     <a href="/screensaver.html">Launch ▶</a>
   </div>
 </nav>
@@ -102,7 +104,7 @@ for rsrc in pe.DIRECTORY_ENTRY_RESOURCE.entries:
 
   <h2>Recommended settings</h2>
   <p>Tested on a Galaxy S22 Ultra — found in the app's <b>Settings</b>, or the ⚙ icon on the web version:</p>
-  <table>
+  <div class="tablewrap"><table>
     <tr><th>Setting</th><th>Recommended</th><th>Notes</th></tr>
     <tr><td>Fly speed</td><td><b>9x</b> (default)</td><td>15–20x feels closer to the film's rapid cuts; below 5x gets sleepy</td></tr>
     <tr><td>Tower density</td><td><b>60–70%</b></td><td>~40% for older/slower devices</td></tr>
@@ -110,7 +112,7 @@ for rsrc in pe.DIRECTORY_ENTRY_RESOURCE.entries:
     <tr><td>Number of pulses</td><td><b>18</b> (default); up to <b>30</b> on TVs</td><td>Pulses sell the "data flowing" look on big screens</td></tr>
     <tr><td>Skyline survey</td><td><b>On</b></td><td>The signature rise-above-the-city moment</td></tr>
     <tr><td>Theme</td><td>Classic Cyan</td><td>Da Vinci Magenta is the film's virus color</td></tr>
-  </table>
+  </table></div>
   <div class="note"><b>Power/battery:</b> as a Daydream or wallpaper it renders at display refresh (up to 120fps). On battery, lowering pulse count and density — or capping FPS — is the cheapest way to cut GPU load. On TV boxes, leave defaults.</div>
 </main>
 </body>

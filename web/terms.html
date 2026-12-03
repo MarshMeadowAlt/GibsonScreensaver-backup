@@ -8,7 +8,7 @@
   :root { --bg:#04090e; --cyan:#59f3ff; --cyan-dim:#2e7a8c; --line:#12333f; --text:#d8faff; --muted:#7fb3c4; }
   * { margin:0; padding:0; box-sizing:border-box; }
   body { font-family:'Segoe UI',system-ui,sans-serif; background:var(--bg); color:var(--text); line-height:1.7; }
-  nav { display:flex; align-items:center; justify-content:space-between; padding:14px 26px; border-bottom:1px solid var(--line); }
+  nav { display:flex; align-items:center; justify-content:space-between; padding:14px 26px; border-bottom:1px solid var(--line); flex-wrap:wrap; gap:8px; }
   .brand { font:700 1.05rem 'Consolas',monospace; letter-spacing:.22em; color:var(--cyan); text-decoration:none; }
   .nav-links a { color:var(--muted); text-decoration:none; font:500 .85rem 'Consolas',monospace; padding:7px 13px; }
   .nav-links a:hover { color:var(--text); }
@@ -23,6 +23,7 @@
   a { color:var(--cyan); }
 </style>
 <link rel="stylesheet" href="fx.css">
+<script src="gate.js" defer></script>
 <script src="fx.js" defer></script>
 </head>
 <body data-boot="rendering legal glyphs...">
@@ -32,8 +33,8 @@
     <a href="/">Home</a>
     <a href="/guides.html">Guides</a>
     <a href="/faq.html">FAQ</a>
-    <a href="/terms.html">Terms</a>
-    <a href="/privacy.html">Privacy</a>
+    <a class="nav-sub" href="/terms.html">Terms</a>
+    <a class="nav-sub" href="/privacy.html">Privacy</a>
     <a href="/screensaver.html">Launch ▶</a>
   </div>
 </nav>

@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<!-- g1bs0n was here. the city listens — try the konami code, or open your console. -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gibson Screensaver Reborn</title>
+<meta name="description" content="Gibson Screensaver Reborn — inspired modern ports of the ~2005 Gibson city flythrough from Hackers (1995), for Android, Android TV, Linux, and the web.">
+<meta property="og:title" content="Gibson Screensaver Reborn">
+<meta property="og:description" content="The supercomputer city from Hackers (1995), flying again on Android, Android TV, Linux, and the web.">
+<meta property="og:image" content="shots/web-city-2.png">
+<meta name="theme-color" content="#041a22">
+<style>
+  :root {
+    --bg: #04090e;
+    --cyan: #59f3ff;
+    --cyan-dim: #2e7a8c;
+    --panel: rgba(10, 34, 44, 0.55);
+    --line: #12333f;
+    --text: #d8faff;
+    --muted: #7fb3c4;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background:
+      radial-gradient(ellipse 90% 55% at 50% -10%, rgba(0, 194, 224, 0.12), transparent 60%),
+      var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+  }
+  ::selection { background: var(--cyan); color: #02161c; }
+
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 4px 10px;
+    padding: 14px 26px;
+    background: rgba(4, 9, 14, 0.78);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--line);
+  }
+  .brand { font: 700 1.05rem 'Consolas', monospace; letter-spacing: .22em; color: var(--cyan); text-decoration: none; }
+  .nav-links { display: flex; gap: 4px; flex-wrap: wrap; }
+  .nav-links a {
+    color: var(--muted); text-decoration: none; font: 500 .85rem 'Consolas', monospace;
+    padding: 7px 13px; border-radius: 8px; transition: color .2s, background .2s;
+  }
+  .nav-links a:hover { color: var(--text); background: rgba(89, 243, 255, 0.08); }
+  .nav-links a.cta {
+    color: #02161c !important; font-weight: 700;
+    background: linear-gradient(135deg, var(--cyan), #1aa7bb);
+  }
+
+  .hero {
+    position: relative;
+    min-height: 92vh;
+    min-height: 92dvh;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 120px 24px 60px;
+    background:
+      linear-gradient(rgba(4,9,14,.25), var(--bg) 92%),
+      url('shots/web-city-2.png') center 42% / cover no-repeat;
+  }
+  .hero h1 {
+    font: 800 clamp(2.2rem, 6vw, 4rem) 'Consolas', monospace;
+    letter-spacing: .12em;
+    color: #fff;
+    text-shadow: 0 0 34px rgba(89, 243, 255, 0.5);
+  }
+  .hero h1 span { color: var(--cyan); }
+  .hero p.tag { margin-top: 16px; color: var(--text); font-size: 1.05rem; max-width: 620px; text-shadow: 0 2px 14px #000; }
+  .hero p.tag b { color: var(--cyan); }
+  .hero .btns { margin-top: 32px; display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 13px 28px; border-radius: 12px;
+    font: 700 .95rem 'Consolas', monospace; letter-spacing: .08em;
+    text-decoration: none; transition: filter .2s, transform .15s;
+  }
+  .btn:active { transform: scale(.97); }
+  .btn-primary { background: linear-gradient(135deg, var(--cyan), #1aa7bb); color: #02161c; box-shadow: 0 0 30px rgba(89,243,255,.35); }
+  .btn-primary:hover { filter: brightness(1.15); }
+  .btn-ghost { border: 1px solid var(--line); color: var(--text); background: rgba(4,9,14,.6); }
+  .btn-ghost:hover { border-color: var(--cyan); color: var(--cyan); }
+
+  main { max-width: 1000px; margin: 0 auto; padding: 30px 24px 90px; }
+  .label {
+    font: 600 .75rem 'Consolas', monospace; letter-spacing: .3em;
+    text-transform: uppercase; color: var(--cyan-dim);
+  }
+  h2 { margin-top: 10px; font: 700 1.7rem 'Consolas', monospace; color: var(--text); }
+  .sub { margin-top: 8px; color: var(--muted); max-width: 640px; font-size: .95rem; }
+  section { margin-top: 74px; }
+
+  .gallery { margin-top: 26px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px,100%),1fr)); gap: 14px; }
+  .gallery a { display: block; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); transition: border-color .2s, transform .2s; }
+  .gallery a:hover { border-color: var(--cyan-dim); transform: translateY(-3px); }
+  .gallery img { width: 100%; display: block; aspect-ratio: 16/9; object-fit: cover; }
+
+  .cards { margin-top: 26px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px,100%),1fr)); gap: 14px; }
+  .card {
+    padding: 22px; border-radius: 14px;
+    border: 1px solid var(--line); background: var(--panel);
+  }
+  .card h3 { font: 700 1rem 'Consolas', monospace; color: var(--cyan); }
+  .card p { margin-top: 8px; font-size: .87rem; color: var(--muted); }
+  .card a { color: var(--cyan); }
+
+  .ports { margin-top: 26px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px,100%),1fr)); gap: 14px; }
+  .port {
+    display: block; padding: 22px; border-radius: 14px; text-decoration: none; color: var(--text);
+    border: 1px solid var(--line); background: var(--panel);
+    transition: border-color .2s, transform .2s;
+  }
+  .port:hover { border-color: var(--cyan-dim); transform: translateY(-3px); }
+  .port h3 { font: 700 1rem 'Consolas', monospace; color: var(--text); }
+  .port p { margin-top: 8px; font-size: .85rem; color: var(--muted); }
+  .port .go { margin-top: 12px; display: inline-block; font: 600 .78rem 'Consolas', monospace; color: var(--cyan); }
+
+  footer {
+    border-top: 1px solid var(--line);
+    padding: 36px 24px;
+    text-align: center;
+    font: .8rem 'Consolas', monospace;
+    color: var(--muted);
+  }
+  footer a { color: var(--cyan); text-decoration: none; }
+
+  .dl-grid { margin-top: 26px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px,100%),1fr)); gap: 14px; }
+  .dl {
+    display: flex; flex-direction: column; gap: 6px;
+    padding: 18px 20px; border-radius: 14px; text-decoration: none;
+    border: 1px solid var(--line); background: var(--panel);
+    transition: border-color .2s, transform .2s, box-shadow .25s;
+  }
+  .dl:hover { border-color: var(--cyan); transform: translateY(-3px); box-shadow: 0 0 26px rgba(89,243,255,.15); }
+  .dl b { font: 700 .95rem 'Consolas', monospace; color: var(--cyan); }
+  .dl span { font-size: .82rem; color: var(--muted); }
+  .muted { color: var(--muted); font-size: .9rem; }
+
+  #changelog { margin-top: 22px; display: flex; flex-direction: column; gap: 14px; }
+  .rel {
+    padding: 18px 22px; border-radius: 14px;
+    border: 1px solid var(--line); background: var(--panel);
+  }
+  .rel-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .rel-tag { font: 700 1rem 'Consolas', monospace; color: var(--cyan); text-decoration: none; }
+  .rel-tag:hover { text-decoration: underline; }
+  .rel-badge { font: 600 .68rem 'Consolas', monospace; color: #02161c; background: var(--cyan); border-radius: 4px; padding: 2px 7px; letter-spacing: .12em; }
+  .rel-date { font: .75rem 'Consolas', monospace; color: var(--cyan-dim); }
+  .rel-body { margin-top: 8px; font-size: .86rem; color: var(--muted); white-space: pre-line; }
+  .rel-body b { color: var(--text); }
+  .rel-dl { margin-top: 10px; display: inline-block; font: 600 .78rem 'Consolas', monospace; color: var(--cyan); text-decoration: none; border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; }
+  .rel-dl:hover { border-color: var(--cyan); }
+
+  /* ---------- small screens ---------- */
+  @media (max-width: 720px) {
+    nav { padding: 10px 14px; }
+    .brand { font-size: .9rem; letter-spacing: .16em; }
+    .nav-links a { padding: 5px 8px; font-size: .78rem; }
+    .hero { padding: 150px 18px 70px; }
+    .hero h1 { font-size: clamp(1.65rem, 8.5vw, 2.4rem); letter-spacing: .08em; }
+    .hero .btns .btn { padding: 12px 20px; font-size: .85rem; width: 100%; justify-content: center; }
+    main { padding: 20px 16px 70px; }
+    .dl b { font-size: .85rem; }
+    .rel { padding: 14px 16px; }
+    .rel-body { font-size: .82rem; }
+  }
+  @media (max-width: 380px) {
+    .nav-links a[href="#shots"], .nav-links a[href="#features"] { display: none; }
+  }
+</style>
+<link rel="stylesheet" href="fx.css">
+<script src="gate.js" defer></script>
+<script src="fx.js" defer></script>
+</head>
+<body data-boot="booting gibson city renderer...">
+
+<nav>
+  <a class="brand" href="/">GIBSON REBORN</a>
+  <div class="nav-links">
+    <a class="nav-sub" href="#shots">Screenshots</a>
+    <a class="nav-sub" href="#features">Features</a>
+    <a href="#get">Download</a>
+    <a href="#updates">Updates</a>
+    <a href="/guides.html">Guides</a>
+    <a href="/faq.html">FAQ</a>
+    <a href="https://github.com/MarshMeadow/GibsonScreensaver" target="_blank" rel="noopener">GitHub</a>
+    <a class="cta" href="/screensaver.html">Launch ▶</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <p class="fx-badge"><span class="dot"></span> v0.3.0 — city online</p>
+  <h1 class="fx-glitch" data-text="GIBSON REBORN">GIBSON <span>REBORN</span></h1>
+  <p class="tag">The supercomputer city from <b>Hackers (1995)</b> — an inspired modern recreation of the ~2005 screensaver, flying again on Android, Android&nbsp;TV, Linux, and the web.</p>
+  <div class="btns">
+    <a class="btn btn-primary" href="/screensaver.html">▶ Launch the screensaver</a>
+    <a class="btn btn-ghost" href="https://github.com/MarshMeadow/GibsonScreensaver" target="_blank" rel="noopener">GitHub repo</a>
+    <a class="btn btn-ghost" href="#get">Download the app</a>
+  </div>
+  <a class="fx-scroll-hint" href="#shots" aria-label="scroll down">▾</a>
+</header>
+
+<main>
+  <section id="shots" class="reveal">
+    <p class="label">Screenshots</p>
+    <h2>The city, rendered live</h2>
+    <p class="sub">Captured straight from the WebGL port — translucent code-towers, the neon circuit floor, and data pulses streaming down the lanes.</p>
+    <div class="gallery">
+      <a class="reveal" href="/screensaver.html"><img src="shots/web-city.png" alt="Gibson city flythrough"></a>
+      <a class="reveal" href="/screensaver.html"><img src="shots/web-city-2.png" alt="Towers of scrolling code"></a>
+      <a class="reveal" href="/screensaver.html"><img src="shots/web-city-3.png" alt="Neon circuit floor and skyline"></a>
+    </div>
+  </section>
+
+  <section id="features" class="reveal">
+    <p class="label">What's inside</p>
+    <h2>Faithful where it matters, modern everywhere else</h2>
+    <div class="cards">
+      <div class="card reveal"><h3>Endless flythrough</h3><p>The city wraps forever ahead of the camera — same as the original — with towers baking fresh layouts every pass.</p></div>
+      <div class="card reveal"><h3>Skyline survey</h3><p>The camera periodically rises above the towers to survey the city, the original's signature move.</p></div>
+      <div class="card reveal"><h3>5 themes</h3><p>Classic Cyan, Matrix Green, Amber Terminal, Da Vinci Magenta, Ice White — switch live.</p></div>
+      <div class="card reveal"><h3>Full settings</h3><p>Fly speed, tower density, code scroll, pulse count, brightness, fog — all tunable. Tap the ⚙ in the top-right of the live view.</p></div>
+      <div class="card reveal"><h3>Authentic textures</h3><p>Built on the actual glyph &amp; circuit textures extracted from the 2005 binary — see <a href="https://github.com/MarshMeadow/GibsonScreensaver/tree/main/original" target="_blank" rel="noopener">original/</a> in the repo.</p></div>
+      <div class="card reveal"><h3>Open source</h3><p>MIT-licensed fan work. Three ports share near-identical shader math — each is a readable spec of the others.</p></div>
+    </div>
+  </section>
+
+  <section id="ports" class="reveal">
+    <p class="label">Get it</p>
+    <h2>One city, four platforms</h2>
+    <div class="ports">
+      <a class="port reveal" href="/screensaver.html">
+        <h3>Web</h3>
+        <p>Runs right here in the browser — fullscreen it and you have a screensaver.</p>
+        <span class="go">Launch now →</span>
+      </a>
+      <a class="port reveal" href="/apk">
+        <h3>Android &amp; Android TV</h3>
+        <p>Daydream screensaver, live wallpaper, and preview app — with themes, graphics settings, and a built-in updater.</p>
+        <span class="go">Download .apk →</span>
+      </a>
+      <a class="port reveal" href="/linux">
+        <h3>Linux</h3>
+        <p>Single-file GLX/X11 port, xscreensaver-compatible — <code>make</code> and go. Full CLI flag parity.</p>
+        <span class="go">Download source →</span>
+      </a>
+      <a class="port reveal" href="/windows">
+        <h3>Windows (original)</h3>
+        <p>The preserved ~2005 <code>.scr</code> itself, kept untouched in the repo for posterity.</p>
+        <span class="go">Download .scr →</span>
+      </a>
+    </div>
+  </section>
+
+  <section id="get" class="reveal">
+    <p class="label">Direct downloads</p>
+    <h2>Grab it straight from here</h2>
+    <p class="sub">Stable URLs — these always resolve to the newest build, no GitHub detour:</p>
+    <div class="dl-grid">
+      <a class="dl" href="/latest"><b>/latest</b><span>Android APK — newest release</span></a>
+      <a class="dl" href="/apk"><b>/apk</b><span>Same file, short alias</span></a>
+      <a class="dl" href="/windows"><b>/windows</b><span>Original 2005 .scr (preserved)</span></a>
+      <a class="dl" href="/linux"><b>/linux</b><span>Linux port source — make &amp; go</span></a>
+      <a class="dl" href="/web"><b>/web</b><span>The live WebGL screensaver</span></a>
+      <a class="dl" href="https://github.com/MarshMeadow/GibsonScreensaver/releases" target="_blank" rel="noopener"><b>All releases</b><span>Full archive on GitHub</span></a>
+    </div>
+  </section>
+
+  <section id="updates" class="reveal">
+    <p class="label">Updates</p>
+    <h2>Changelog</h2>
+    <p class="sub">Pulled live from the GitHub releases.</p>
+    <div id="changelog"><p class="muted">contacting the gibson…</p></div>
+  </section>
+</main>
+
+<footer>
+  <p><b>Gibson Screensaver Reborn</b> — an inspired modern recreation of the original ~2005 Windows .scr (author unknown), preserved as a non-commercial fan project.<br>
+  <b>Not affiliated with, endorsed by, or connected to</b> the original author or the makers of <i>Hackers</i> (1995).<br>
+  All trademarks remain property of their respective owners. If you are a rights holder and object to any content,
+  <a href="https://github.com/MarshMeadow/GibsonScreensaver/blob/main/NOTICE.md" target="_blank" rel="noopener">see the notice &amp; takedown policy</a> —
+  it will be removed promptly.<br><br>
+  <a href="/guides.html">Guides</a> · <a href="/faq.html">FAQ</a> · <a href="/terms.html">Terms of Use</a> · <a href="/privacy.html">Privacy</a> · <a href="https://github.com/MarshMeadow/GibsonScreensaver/blob/main/NOTICE.md" target="_blank" rel="noopener">Notice/Takedown</a> · <a href="https://github.com/MarshMeadow/GibsonScreensaver" target="_blank" rel="noopener">github.com/MarshMeadow/GibsonScreensaver</a></p>
+</footer>
+
+<script>
+/* Live changelog from GitHub releases — graceful if the API is unavailable */
+(async () => {
+  const box = document.getElementById('changelog');
+  const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const md = s => esc(s)
+    .replace(/^#{1,4}\s*(.*)$/gm, '<b>$1</b>')
+    .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+    .replace(/`([^`]+)`/g, '<code style="font-family:Consolas,monospace;background:rgba(89,243,255,.09);padding:0 4px;border-radius:3px">$1</code>')
+    .replace(/\((https?:\/\/[^)\s]+)\)/g, '(<a href="$1" target="_blank" rel="noopener">link</a>)')
+    .replace(/^[-*]\s+/gm, '• ');
+  try {
+    const r = await fetch('https://api.github.com/repos/MarshMeadow/GibsonScreensaver/releases',
+      { headers: { Accept: 'application/vnd.github+json' } });
+    if (!r.ok) throw new Error('api ' + r.status);
+    const rels = (await r.json()).slice(0, 4);
+    box.innerHTML = rels.map((r, i) => {
+      const date = new Date(r.published_at).toLocaleDateString(undefined,
+        { year: 'numeric', month: 'short', day: 'numeric' });
+      const apk = (r.assets || []).find(a => a.name.endsWith('.apk'));
+      const dl = apk ? `<a class="rel-dl" href="${apk.browser_download_url}">⬇ ${apk.name}</a>` : '';
+      return `<div class="rel">
+        <div class="rel-head">
+          <a class="rel-tag" href="${r.html_url}" target="_blank" rel="noopener">${esc(r.tag_name)}</a>
+          ${i === 0 ? '<span class="rel-badge">LATEST</span>' : ''}
+          <span class="rel-date">${date}</span>${dl}
+        </div>
+        <div class="rel-body">${md((r.body || '').trim()).slice(0, 1400)}</div>
+      </div>`;
+    }).join('') || '<p class="muted">no releases found.</p>';
+  } catch (e) {
+    box.innerHTML = '<p class="muted">Couldn\'t reach GitHub — ' +
+      '<a href="https://github.com/MarshMeadow/GibsonScreensaver/releases" target="_blank" rel="noopener">view releases on github.com</a>.</p>';
+  }
+})();
+</script>
+
+</body>
+</html>

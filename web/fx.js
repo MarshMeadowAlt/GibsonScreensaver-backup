@@ -87,6 +87,27 @@
     requestAnimationFrame(scramble);
   }
 
+  /* ---------- Nav burger menu (every page) ---------- */
+  var navLinks = document.querySelector('nav .nav-links');
+  if (navLinks) {
+    var burger = document.createElement('button');
+    burger.className = 'nav-burger';
+    burger.setAttribute('aria-label', 'menu');
+    burger.textContent = '☰';
+    navLinks.parentNode.insertBefore(burger, navLinks);
+    burger.addEventListener('click', function (e) {
+      e.stopPropagation();
+      navLinks.classList.toggle('open');
+    });
+    navLinks.addEventListener('click', function () {
+      navLinks.classList.remove('open');
+    });
+    document.addEventListener('click', function (e) {
+      if (!navLinks.contains(e.target) && e.target !== burger)
+        navLinks.classList.remove('open');
+    });
+  }
+
   /* ---------- Page fade-in ---------- */
   document.body.classList.add('fx-enter');
   requestAnimationFrame(function () {
