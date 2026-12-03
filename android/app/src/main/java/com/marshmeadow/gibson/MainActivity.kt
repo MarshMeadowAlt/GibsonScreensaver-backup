@@ -46,19 +46,26 @@ class MainActivity : Activity() {
             }
         }
 
-        // drag to look around; camera eases back on release
+        // drag to look around; camera eases back on release — in free-roam
+        // mode the drag becomes persistent yaw/pitch steering instead
         var lastX = 0f
         var lastY = 0f
         glView.setOnTouchListener { _, e ->
+            val roam = GibsonSettings.freeRoam(this)
             when (e.actionMasked) {
                 android.view.MotionEvent.ACTION_DOWN -> { lastX = e.x; lastY = e.y }
                 android.view.MotionEvent.ACTION_MOVE -> {
-                    renderer.lookTargetX = (renderer.lookTargetX - (e.x - lastX) / glView.width * 2f).coerceIn(-1f, 1f)
-                    renderer.lookTargetY = (renderer.lookTargetY + (e.y - lastY) / glView.height * 2f).coerceIn(-1f, 1f)
+                    if (roam) {
+                        renderer.lookTargetX = (renderer.lookTargetX - (e.x - lastX) / glView.width * 3f).coerceIn(-1.45f, 1.45f)
+                        renderer.lookTargetY = (renderer.lookTargetY - (e.y - lastY) / glView.height * 2.5f).coerceIn(-1.2f, 1.2f)
+                    } else {
+                        renderer.lookTargetX = (renderer.lookTargetX - (e.x - lastX) / glView.width * 2f).coerceIn(-1f, 1f)
+                        renderer.lookTargetY = (renderer.lookTargetY + (e.y - lastY) / glView.height * 2f).coerceIn(-1f, 1f)
+                    }
                     lastX = e.x; lastY = e.y
                 }
                 android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL ->
-                    { renderer.lookTargetX = 0f; renderer.lookTargetY = 0f }
+                    { if (!roam) { renderer.lookTargetX = 0f; renderer.lookTargetY = 0f } }
             }
             true
         }

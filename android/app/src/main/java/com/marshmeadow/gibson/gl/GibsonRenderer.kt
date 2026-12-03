@@ -16,7 +16,9 @@ import java.util.Random
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.min
+import kotlin.math.sin
 
 /**
  * The Gibson: translucent blue towers of scrolling code standing on a black
@@ -85,6 +87,8 @@ class GibsonRenderer(
     private var fpsLimit = 0
     private var straightFlight = false
     private var fogDensity = 0.00018f
+    private var freeRoam = false
+    private var roamY = 0f                 // altitude in free-roam mode
 
     // FPS reporting for the Show FPS overlay
     var onFps: ((Int) -> Unit)? = null
@@ -212,6 +216,7 @@ class GibsonRenderer(
         fpsLimit = GibsonSettings.fpsLimit(ctx)
         straightFlight = GibsonSettings.straight(ctx)
         fogDensity = if (GibsonSettings.fog(ctx)) 0.00018f else 0f
+        freeRoam = GibsonSettings.freeRoam(ctx)
         theme = GibsonSettings.theme(ctx)
         lastSettingsRead = time
     }
@@ -347,6 +352,13 @@ class GibsonRenderer(
         if (needsRebuild) { needsRebuild = false; buildCity() }
 
         if (!laneInit) { laneInit = true; laneX = laneCenter(14); laneTarget = laneX }
+
+        val s: Float
+        if (freeRoam) {
+            if (camZ > depth * 4) camZ -= depth * 4
+            if (camZ < 0) camZ += depth * 4
+            s = 0f
+        } else {
         camZ += speed * dt
         if (camZ > depth * 4) camZ -= depth * 4
 
@@ -366,16 +378,36 @@ class GibsonRenderer(
             surveyPhase += dt / 11f
             if (surveyPhase >= 1f) surveyPhase = -1f
         }
-        val s = when {
+        s = when {
             surveyPhase < 0f -> 0f
             surveyPhase < 0.27f -> smooth(surveyPhase / 0.27f)
             surveyPhase > 0.73f -> smooth((1f - surveyPhase) / 0.27f)
             else -> 1f
         }
+        }
 
         lookX += (lookTargetX - lookX) * min(1f, dt * 5f)
         lookY += (lookTargetY - lookY) * min(1f, dt * 5f)
 
+        if (freeRoam) {
+            // manual flight: lookX/lookY become persistent yaw/pitch (radians);
+            // the camera keeps flying along wherever you point it
+            if (roamY <= 0f) roamY = cell * 1.6f
+            val yaw = lookX
+            val pitch = lookY
+            val cp = cos(pitch)
+            camZ += speed * cos(yaw) * cp * dt
+            laneX += speed * sin(yaw) * cp * dt
+            roamY = (roamY + speed * sin(pitch) * dt).coerceIn(cell * 0.9f, cell * 10f)
+            Matrix.setLookAtM(
+                view, 0,
+                laneX, roamY, camZ,
+                laneX + sin(yaw) * cp * cell * 8f,
+                roamY + sin(pitch) * cell * 8f,
+                camZ + cos(yaw) * cp * cell * 8f,
+                0f, 1f, 0f,
+            )
+        } else {
         val camY = cell * (1.6f + 6.4f * s)
         Matrix.setLookAtM(
             view, 0,
@@ -385,6 +417,7 @@ class GibsonRenderer(
             camZ + cell * (4f + 14f * s),
             0f, 1f, 0f,
         )
+        }
         Matrix.multiplyMM(vp, 0, proj, 0, view, 0)
 
         GLES20.glClearColor(0.012f, 0.03f, 0.07f, 1f)

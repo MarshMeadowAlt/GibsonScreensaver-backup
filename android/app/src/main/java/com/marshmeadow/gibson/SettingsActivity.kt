@@ -68,6 +68,11 @@ class SettingsActivity : Activity() {
                 GibsonSettings.straight(this)) { c ->
                 prefs.edit().putBoolean(GibsonSettings.KEY_STRAIGHT, c).apply()
             },
+            toggleRow("Free roam",
+                "Take the controls — drag steers the flight (preview app)",
+                GibsonSettings.freeRoam(this)) { c ->
+                prefs.edit().putBoolean(GibsonSettings.KEY_FREEROAM, c).apply()
+            },
         ))
 
         list.addView(card(
@@ -353,6 +358,27 @@ class SettingsActivity : Activity() {
             text = "Version $ver"
             setTextColor(textHi)
             textSize = 15f
+            // easter egg: tap the version 7 times to unlock the hidden theme
+            var taps = 0
+            var lastTap = 0L
+            setOnClickListener {
+                val now = System.currentTimeMillis()
+                taps = if (now - lastTap < 1200) taps + 1 else 1
+                lastTap = now
+                if (taps == 4) toast("keep going…")
+                if (taps >= 7) {
+                    taps = 0
+                    if (!GibsonSettings.secretUnlocked(this@SettingsActivity)) {
+                        prefs.edit().putBoolean(GibsonSettings.KEY_SECRET, true).apply()
+                        prefs.edit().putInt(GibsonSettings.KEY_THEME,
+                            GibsonSettings.THEMES.size - 1).apply()
+                        toast("▓ HACK THE PLANET ▓\nsecret theme unlocked: PH4NT0M")
+                        recreate()
+                    } else {
+                        toast("the gibson sees you")
+                    }
+                }
+            }
         })
         val status = TextView(this).apply {
             setTextColor(textLo)
@@ -451,7 +477,9 @@ class SettingsActivity : Activity() {
     }
 
     private fun themeRow(): View {
+        val themes = GibsonSettings.visibleThemes(this)
         val selected = prefs.getInt(GibsonSettings.KEY_THEME, 0)
+            .coerceIn(0, themes.size - 1)
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(0, 12.d(), 0, 8.d())
@@ -459,14 +487,14 @@ class SettingsActivity : Activity() {
         val name = TextView(this).apply {
             setTextColor(accent)
             textSize = 14f
-            text = GibsonSettings.THEMES[selected].name
+            text = themes[selected].name
         }
         val dots = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, 10.d(), 0, 0)
         }
         val swatches = ArrayList<FrameLayout>()
-        GibsonSettings.THEMES.forEachIndexed { i, t ->
+        themes.forEachIndexed { i, t ->
             swatches.add(FrameLayout(this).apply {
                 val disc = GradientDrawable().apply {
                     shape = GradientDrawable.OVAL

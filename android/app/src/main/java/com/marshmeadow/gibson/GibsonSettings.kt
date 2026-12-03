@@ -27,6 +27,8 @@ object GibsonSettings {
     const val KEY_SCALE = "render_scale"         // 0.5..1.0
     const val KEY_AA = "msaa"                    // 0, 2, 4 samples
     const val KEY_FOG = "fog"                    // distance fog on/off
+    const val KEY_FREEROAM = "free_roam"         // manual flight mode
+    const val KEY_SECRET = "secret_theme"        // PH4NT0M swatch unlocked
 
     val THEMES = arrayOf(
         // name, sideLo, sideHi, floorTint, pulseColor
@@ -45,6 +47,10 @@ object GibsonSettings {
         Theme("Ice White",
             floatArrayOf(0.5f, 0.6f, 0.72f),   floatArrayOf(0.9f, 0.97f, 1.0f),
             floatArrayOf(0.8f, 0.9f, 1.0f),    floatArrayOf(0.7f, 0.9f, 1.0f)),
+        // hidden theme — unlocked by tapping the version number 7 times
+        Theme("PH4NT0M",
+            floatArrayOf(0.3f, 0.06f, 0.5f),   floatArrayOf(0.75f, 0.4f, 1.0f),
+            floatArrayOf(0.55f, 0.45f, 0.85f), floatArrayOf(0.85f, 0.55f, 1.0f)),
     )
 
     class Theme(
@@ -73,6 +79,10 @@ object GibsonSettings {
     fun renderScale(ctx: Context) = prefs(ctx).getFloat(KEY_SCALE, 1f).coerceIn(0.5f, 1f)
     fun msaa(ctx: Context) = prefs(ctx).getInt(KEY_AA, 0).let { if (it in intArrayOf(0, 2, 4)) it else 0 }
     fun fog(ctx: Context) = prefs(ctx).getBoolean(KEY_FOG, true)
+    fun freeRoam(ctx: Context) = prefs(ctx).getBoolean(KEY_FREEROAM, false)
+    fun secretUnlocked(ctx: Context) = prefs(ctx).getBoolean(KEY_SECRET, false)
+    fun visibleThemes(ctx: Context) =
+        if (secretUnlocked(ctx)) THEMES else THEMES.copyOfRange(0, THEMES.size - 1)
 
     fun reset(ctx: Context) = prefs(ctx).edit().clear().apply()
 

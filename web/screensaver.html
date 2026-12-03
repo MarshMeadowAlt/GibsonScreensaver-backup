@@ -43,6 +43,13 @@
   #panel .note { color: #7fb3c4; font-size: 10px; margin-top: 12px; line-height: 1.5; }
   #panel a { color: #59f3ff; }
   #panel .reset { color: #2e7a8c; cursor: pointer; margin-top: 10px; text-align: center; letter-spacing: .2em; }
+  #toast {
+    position: fixed; top: 60px; left: 50%; transform: translateX(-50%);
+    color: #59f3ff; font: 700 15px monospace; letter-spacing: .25em;
+    background: rgba(0,0,0,.55); padding: 10px 22px; border-radius: 6px;
+    border: 1px solid rgba(89,243,255,.3); opacity: 0;
+    transition: opacity .4s; pointer-events: none; text-shadow: 0 0 14px #59f3ff;
+  }
 </style>
 <link rel="stylesheet" href="fx.css">
 <script src="fx.js" defer></script>
@@ -52,12 +59,14 @@
 <a id="home" href="/" style="position:fixed;top:14px;left:16px;color:rgba(159,251,255,.7);font:12px monospace;text-decoration:none;background:rgba(0,0,0,.4);padding:6px 10px;border-radius:4px;">&larr; gibson reborn</a>
 <div id="hint">the gibson &mdash; hackers (1995)</div>
 <div id="credit">inspired port of the original ~2005 Gibson Screen Saver (author unknown)</div>
+<div id="toast"></div>
 <div id="gear">&#9881;</div>
 <div id="panel">
   <h3>GIBSON REBORN <span style="float:right;color:#2e7a8c">v0.3.0</span></h3>
   <h3>FLIGHT</h3>
   <label>Fly speed <span class="val" id="v_speed"></span><input type="range" id="s_speed" min="2" max="25" step="1"></label>
   <label><input type="checkbox" id="c_survey" checked> Skyline survey (flyover)</label>
+  <label><input type="checkbox" id="c_roam"> Free roam (WASD + mouse)</label>
   <h3>CITY</h3>
   <label>Tower density <span class="val" id="v_density"></span><input type="range" id="s_density" min="20" max="90" step="1"></label>
   <label>Code scroll <span class="val" id="v_scroll"></span><input type="range" id="s_scroll" min="5" max="100" step="1"></label>
@@ -330,44 +339,82 @@ let camZ = 0, laneX = laneCenter(14), laneTarget = laneX, nextShift = 8;
 let last = 0, time = 0;
 let surveyPhase = -1, nextSurveyAt = 20;
 
+// free roam state: manual FPS-style flight (WASD + mouse / touch drag)
+let ROAM = false;
+const roam = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 };
+const keysDown = new Set();
+let dragging = false, lastMX = 0, lastMY = 0, twoFingers = false;
+
 const smooth = t => Math.min(Math.max(t * t * (3 - 2 * t), 0), 1);
+const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
+
+function enterRoam() {
+  roam.x = laneX; roam.z = camZ;
+  roam.y = CELL * (1.6 + 6.4 * (surveyPhase >= 0 ? 1 : 0));
+  roam.yaw = 0; roam.pitch = -0.1;
+  toast('FREE ROAM — WASD + DRAG, F TO EXIT');
+}
 
 function frame(ts) {
   const dt = Math.min((ts - last) / 1000 || 0.016, 0.1);
   last = ts; time += dt;
-  camZ += SPEED * dt;
-  if (camZ > DEPTH * 4) camZ -= DEPTH * 4;
-  laneX += (laneTarget - laneX) * dt * 0.6;
-  if (time > nextShift) {
-    nextShift = time + 6 + rng() * 8;
-    laneTarget = laneCenter(10 + 4 * Math.floor(rng() * 4));
-  }
 
-  // skyline survey — periodic rise above the city, like the original
-  if (SURVEY && time > nextSurveyAt) {
-    surveyPhase = 0;
-    nextSurveyAt = time + 30 + rng() * 20;
-  }
-  if (surveyPhase >= 0) {
-    surveyPhase += dt / 11;
-    if (surveyPhase >= 1) surveyPhase = -1;
-  }
-  const s = surveyPhase < 0 ? 0 :
-    surveyPhase < 0.27 ? smooth(surveyPhase / 0.27) :
-    surveyPhase > 0.73 ? smooth((1 - surveyPhase) / 0.27) : 1;
-
+  let view;
   const w = canvas.clientWidth, h = canvas.clientHeight;
   if (canvas.width !== w || canvas.height !== h) {
     canvas.width = w; canvas.height = h;
     gl.viewport(0, 0, w, h);
   }
-
-  const camY = CELL * (1.6 + 6.4 * s);
   const proj = perspective(62, w / h, 0.5, DEPTH * 1.2);
-  const view = lookAt(laneX, camY, camZ,
-                      laneX + (laneTarget - laneX) * 0.4,
-                      camY - CELL * (0.55 + 0.65 * s),
-                      camZ + CELL * (4 + 14 * s));
+
+  if (ROAM) {
+    // FPS flight: move along yaw/pitch, strafe, rise — drag steers
+    const boost = (keysDown.has('ShiftLeft') || keysDown.has('ShiftRight')) ? 3 : 1;
+    const sp = SPEED * boost, cp = Math.cos(roam.pitch), sp2 = Math.sin(roam.pitch);
+    const cy = Math.cos(roam.yaw), sy = Math.sin(roam.yaw);
+    if (keysDown.has('KeyW') || keysDown.has('ArrowUp') || twoFingers) {
+      roam.x += sy * cp * sp * dt; roam.y += sp2 * sp * dt; roam.z += cy * cp * sp * dt;
+    }
+    if (keysDown.has('KeyS') || keysDown.has('ArrowDown')) {
+      roam.x -= sy * cp * sp * dt; roam.y -= sp2 * sp * dt; roam.z -= cy * cp * sp * dt;
+    }
+    if (keysDown.has('KeyA') || keysDown.has('ArrowLeft')) { roam.x -= cy * sp * dt; roam.z += sy * sp * dt; }
+    if (keysDown.has('KeyD') || keysDown.has('ArrowRight')) { roam.x += cy * sp * dt; roam.z -= sy * sp * dt; }
+    if (keysDown.has('KeyE') || keysDown.has('Space')) roam.y += sp * dt;
+    if (keysDown.has('KeyQ')) roam.y -= sp * dt;
+    roam.y = clamp(roam.y, CELL * 0.9, CELL * 10);
+    camZ = roam.z; laneX = roam.x;
+    view = lookAt(roam.x, roam.y, roam.z,
+                  roam.x + sy * cp * CELL * 8, roam.y + sp2 * CELL * 8,
+                  roam.z + cy * cp * CELL * 8);
+  } else {
+    camZ += SPEED * dt;
+    if (camZ > DEPTH * 4) camZ -= DEPTH * 4;
+    laneX += (laneTarget - laneX) * dt * 0.6;
+    if (time > nextShift) {
+      nextShift = time + 6 + rng() * 8;
+      laneTarget = laneCenter(10 + 4 * Math.floor(rng() * 4));
+    }
+
+    // skyline survey — periodic rise above the city, like the original
+    if (SURVEY && time > nextSurveyAt) {
+      surveyPhase = 0;
+      nextSurveyAt = time + 30 + rng() * 20;
+    }
+    if (surveyPhase >= 0) {
+      surveyPhase += dt / 11;
+      if (surveyPhase >= 1) surveyPhase = -1;
+    }
+    const s = surveyPhase < 0 ? 0 :
+      surveyPhase < 0.27 ? smooth(surveyPhase / 0.27) :
+      surveyPhase > 0.73 ? smooth((1 - surveyPhase) / 0.27) : 1;
+
+    const camY = CELL * (1.6 + 6.4 * s);
+    view = lookAt(laneX, camY, camZ,
+                  laneX + (laneTarget - laneX) * 0.4,
+                  camY - CELL * (0.55 + 0.65 * s),
+                  camZ + CELL * (4 + 14 * s));
+  }
   const vp = mul(proj, view);
 
   gl.clearColor(0.012, 0.03, 0.07, 1);
@@ -481,6 +528,7 @@ setTimeout(() => document.getElementById('hint').style.opacity = 0, 4000);
   bind('s_bright', 'v_bright', () => BRIGHT * 100, v => BRIGHT = v / 100, v => v + '%');
   $('c_survey').onchange = e => SURVEY = e.target.checked;
   $('c_fog').onchange = e => FOGON = e.target.checked;
+  $('c_roam').onchange = e => { ROAM = e.target.checked; if (ROAM) enterRoam(); };
   THEMES.forEach((t, i) => {
     const d = document.createElement('div');
     d.className = 'dot' + (i === THEME ? ' sel' : '');
@@ -496,6 +544,91 @@ setTimeout(() => document.getElementById('hint').style.opacity = 0, 4000);
   };
   refresh();
 })();
+
+// ------------------------------------------------------------- toast + eggs
+function toast(msg, ms) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.style.opacity = 1;
+  clearTimeout(toast._h);
+  toast._h = setTimeout(() => t.style.opacity = 0, ms || 2600);
+}
+
+// free roam input — keyboard flight + drag look + two-finger thrust
+addEventListener('keydown', e => {
+  if (e.code === 'KeyF') {
+    ROAM = !ROAM; document.getElementById('c_roam').checked = ROAM;
+    if (ROAM) enterRoam(); else toast('AUTO-PILOT');
+    return;
+  }
+  keysDown.add(e.code);
+  if (ROAM && ['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))
+    e.preventDefault();
+});
+addEventListener('keyup', e => keysDown.delete(e.code));
+addEventListener('blur', () => keysDown.clear());
+
+const pointers = new Map();
+canvas.addEventListener('pointerdown', e => {
+  pointers.set(e.pointerId, [e.clientX, e.clientY]);
+  dragging = true; lastMX = e.clientX; lastMY = e.clientY;
+  twoFingers = pointers.size >= 2;
+});
+canvas.addEventListener('pointermove', e => {
+  if (!dragging || !ROAM || pointers.size !== 1) return;
+  roam.yaw   = clamp(roam.yaw   - (e.clientX - lastMX) * 0.004, -1.45, 1.45);
+  roam.pitch = clamp(roam.pitch - (e.clientY - lastMY) * 0.003, -1.2, 1.2);
+  lastMX = e.clientX; lastMY = e.clientY;
+});
+const ptrUp = e => { pointers.delete(e.pointerId); twoFingers = pointers.size >= 2; if (!pointers.size) dragging = false; };
+canvas.addEventListener('pointerup', ptrUp);
+canvas.addEventListener('pointercancel', ptrUp);
+
+// cheat words — the gibson listens
+let typed = '';
+const CHEATS = {
+  davinci:       () => { THEME = 3; toast('DA VINCI VIRUS DETECTED'); },
+  hacktheplanet: () => party(),
+  zerocool:      () => { const s = SPEED; SPEED = Math.min(SPEED * 2, 25); toast('ZERO COOL ENGAGED'); setTimeout(() => SPEED = s, 10000); },
+  crashoverride: () => { const s = SPEED; SPEED = Math.min(SPEED * 2, 25); toast('CRASH OVERRIDE'); setTimeout(() => SPEED = s, 10000); },
+};
+let partyTimer = null;
+function party() {
+  toast('H A C K   T H E   P L A N E T');
+  clearInterval(partyTimer);
+  let n = 0;
+  partyTimer = setInterval(() => {
+    THEME = (THEME + 1) % THEMES.length;
+    document.querySelectorAll('#themedots .dot').forEach((d, j) =>
+      d.classList.toggle('sel', j === THEME));
+    if (++n >= 16) clearInterval(partyTimer);
+  }, 650);
+}
+addEventListener('keypress', e => {
+  if (!/^[a-z0-9]$/i.test(e.key)) return;
+  typed = (typed + e.key.toLowerCase()).slice(-24);
+  for (const word in CHEATS)
+    if (typed.endsWith(word)) { CHEATS[word](); typed = ''; break; }
+});
+
+// konami code → god mode: max city, max pulses, party themes
+const KONAMI = ['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','KeyB','KeyA'];
+let kPos = 0;
+addEventListener('keydown', e => {
+  kPos = e.code === KONAMI[kPos] ? kPos + 1 : (e.code === KONAMI[0] ? 1 : 0);
+  if (kPos === KONAMI.length) {
+    kPos = 0;
+    toast('GOD MODE — THE GIBSON IS YOURS');
+    DENSITY = 0.9; activePulses = 40; buildCity(); uploadCity();
+    document.getElementById('s_density').value = 90;
+    document.getElementById('v_density').textContent = '90%';
+    document.getElementById('s_pulses').value = 40;
+    document.getElementById('v_pulses').textContent = '40';
+    party();
+  }
+});
+
+// deep link: screensaver.html#party (fired by the site's konami egg)
+if (location.hash === '#party') setTimeout(party, 1600);
 </script>
 </body>
 </html>

@@ -16,6 +16,8 @@
 
 #include <X11/Xlib.h>
 #include <X11/Xatom.h>
+#include <X11/Xutil.h>
+#include <X11/keysym.h>
 #include <GL/glx.h>
 #include <GL/gl.h>
 #include <stdio.h>
@@ -37,6 +39,14 @@
 static float opt_speed = 9.0f, opt_density = 0.55f, opt_scroll = 0.35f;
 static float opt_bright = 1.0f, opt_fog = 1.0f;
 static int opt_pulses = 18, opt_survey = 1, opt_theme = 0, opt_fps = 0;
+static int opt_roam = 0, opt_party = 0;    /* hidden: --free-roam, --hacktheplanet */
+
+/* held-keys set for free-roam flight */
+static KeySym held[64]; static int nheld = 0;
+static int key_held(KeySym k) { for (int i = 0; i < nheld; i++) if (held[i] == k) return 1; return 0; }
+static void key_down(KeySym k) { if (nheld < 64 && !key_held(k)) held[nheld++] = k; }
+static void key_up(KeySym k) { for (int i = 0; i < nheld; i++) if (held[i] == k) { held[i] = held[--nheld]; return; } }
+static int key_held2(KeySym a, KeySym b) { return key_held(a) || key_held(b); }
 
 /* theme palettes — must match THEMES in the Android port */
 static const float THEMES[5][4][3] = {
@@ -291,7 +301,10 @@ static void usage(const char *prog) {
            "  --no-survey        disable the periodic skyline flyover\n"
            "  --no-fog           disable distance fog\n"
            "  --straight         disable lane drifting\n"
-           "  --help             this text\n", prog);
+           "  --free-roam        fly it yourself: WASD move, arrows/drag look,\n"
+           "                   Space/Ctrl up & down, Shift boost, Esc quits\n"
+           "  --help             this text\n\n"
+           "  the gibson listens.\n", prog);
 }
 
 int main(int argc, char **argv) {
@@ -315,6 +328,10 @@ int main(int argc, char **argv) {
         else if (!strcmp(a, "--no-survey"))  opt_survey = 0;
         else if (!strcmp(a, "--no-fog"))     opt_fog = 0;
         else if (!strcmp(a, "--straight"))   straight = 1;
+        else if (!strcmp(a, "--free-roam") || !strcmp(a, "--roam")) opt_roam = 1;
+        /* easter eggs — not in --help on purpose */
+        else if (!strcmp(a, "--hacktheplanet")) { opt_party = 1; fprintf(stderr, "hack the planet!\n"); }
+        else if (!strcmp(a, "--davinci")) opt_theme = 3;
         else if (!strcmp(a, "--help") || !strcmp(a, "-h")) { usage(argv[0]); return 0; }
         #undef ARGV
     }
@@ -343,6 +360,9 @@ int main(int argc, char **argv) {
     } else {
         win = target;
     }
+    XSelectInput(dpy, win, KeyPressMask | KeyReleaseMask | ButtonPressMask |
+                 ButtonReleaseMask | PointerMotionMask | StructureNotifyMask |
+                 ExposureMask);
 
     glx = glXCreateContext(dpy, vi, NULL, True);
     glXMakeCurrent(dpy, win, glx);
@@ -386,12 +406,39 @@ int main(int argc, char **argv) {
     float time = 0;
     int running = 1;
 
+    /* free-roam state: manual FPS flight (WASD + arrows/drag look) */
+    float roam_x = lane_x, roam_y = CELL * 1.6f, yaw = 0, pitch = -0.1f;
+    int dragging = 0, last_mx = 0, last_my = 0;
+    float party_t = 0; int party_n = 0;
+
     while (running) {
         while (XPending(dpy)) {
             XEvent ev; XNextEvent(dpy, &ev);
             if (ev.type == ClientMessage && (Atom)ev.xclient.data.l[0] == wm_delete) running = 0;
-            if (ev.type == KeyPress || ev.type == ButtonPress) running = 0;
             if (ev.type == ConfigureNotify) { width = ev.xconfigure.width; height = ev.xconfigure.height; glViewport(0,0,width,height); }
+            if (opt_roam) {
+                if (ev.type == KeyPress) {
+                    KeySym ks = XLookupKeysym(&ev.xkey, 0);
+                    if (ks == XK_Escape) running = 0;
+                    key_down(ks);
+                } else if (ev.type == KeyRelease) {
+                    key_up(XLookupKeysym(&ev.xkey, 0));
+                } else if (ev.type == ButtonPress) {
+                    dragging = 1; last_mx = ev.xbutton.x; last_my = ev.xbutton.y;
+                } else if (ev.type == ButtonRelease) {
+                    dragging = 0;
+                } else if (ev.type == MotionNotify && dragging) {
+                    yaw   -= (ev.xmotion.x - last_mx) * 0.004f;
+                    pitch -= (ev.xmotion.y - last_my) * 0.003f;
+                    if (yaw > 1.45f) yaw = 1.45f;
+                    if (yaw < -1.45f) yaw = -1.45f;
+                    if (pitch > 1.2f) pitch = 1.2f;
+                    if (pitch < -1.2f) pitch = -1.2f;
+                    last_mx = ev.xmotion.x; last_my = ev.xmotion.y;
+                }
+            } else {
+                if (ev.type == KeyPress || ev.type == ButtonPress) running = 0;
+            }
         }
         if (!running) break;
 
@@ -399,6 +446,34 @@ int main(int argc, char **argv) {
         float dt = (float)(now - last); last = now;
         if (dt > 0.1f) dt = 0.1f;
         time += dt;
+
+        /* hack the planet: theme-cycling party mode (hidden flag) */
+        if (opt_party) {
+            party_t += dt;
+            if (party_t > 0.65f) { party_t = 0; opt_theme = (opt_theme + 1) % 5; if (++party_n >= 16) opt_party = 0; }
+        }
+
+        float proj[16], view[16], vp[16];
+        perspective(proj, 62, (float)width / height, 0.5f, DEPTH * 1.2f);
+
+        if (opt_roam) {
+            float sp = opt_speed * (key_held2(XK_Shift_L, XK_Shift_R) ? 3.0f : 1.0f);
+            float cp = cosf(pitch), spt = sinf(pitch), cy = cosf(yaw), sy = sinf(yaw);
+            if (key_held2(XK_w, XK_Up))    { roam_x += sy * cp * sp * dt; roam_y += spt * sp * dt; camZ += cy * cp * sp * dt; }
+            if (key_held2(XK_s, XK_Down))  { roam_x -= sy * cp * sp * dt; roam_y -= spt * sp * dt; camZ -= cy * cp * sp * dt; }
+            if (key_held2(XK_a, XK_Left))  { roam_x -= cy * sp * dt; camZ += sy * sp * dt; }
+            if (key_held2(XK_d, XK_Right)) { roam_x += cy * sp * dt; camZ -= sy * sp * dt; }
+            if (key_held(XK_space))        roam_y += sp * dt;
+            if (key_held2(XK_Control_L, XK_Control_R)) roam_y -= sp * dt;
+            if (roam_y < CELL * 0.9f) roam_y = CELL * 0.9f;
+            if (roam_y > CELL * 10.f) roam_y = CELL * 10.f;
+            if (camZ > DEPTH * 4) camZ -= DEPTH * 4;
+            if (camZ < 0) camZ += DEPTH * 4;
+            lane_x = roam_x;
+            look_at(view, roam_x, roam_y, camZ,
+                    roam_x + sy * cp * CELL * 8, roam_y + spt * CELL * 8,
+                    camZ + cy * cp * CELL * 8);
+        } else {
         camZ += opt_speed * dt;
         if (camZ > DEPTH * 4) camZ -= DEPTH * 4;
         lane_x += (lane_target - lane_x) * dt * 0.6f;
@@ -421,13 +496,12 @@ int main(int argc, char **argv) {
             survey_phase > 0.73f ? (1 - survey_phase) / 0.27f : 1;
         s = s * s * (3 - 2 * s);
 
-        float proj[16], view[16], vp[16];
-        perspective(proj, 62, (float)width / height, 0.5f, DEPTH * 1.2f);
         float camY = CELL * (1.6f + 6.4f * s);
         look_at(view, lane_x, camY, camZ,
                 lane_x + (lane_target - lane_x) * 0.4f,
                 camY - CELL * (0.55f + 0.65f * s),
                 camZ + CELL * (4.0f + 14.0f * s));
+        }
         mul(vp, proj, view);
 
         glClearColor(0.012f, 0.03f, 0.07f, 1);

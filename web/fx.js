@@ -3,6 +3,40 @@
   'use strict';
   var REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  /* ---------- Console easter egg ---------- */
+  try {
+    console.log(
+      '%c  ▄▄ ▄▄ ▄▄  GIBSON REBORN  ▄▄ ▄▄ ▄▄ ',
+      'color:#59f3ff;font-family:monospace;font-size:14px;text-shadow:0 0 8px #59f3ff;'
+    );
+    console.log(
+      '%chack the planet.\n' +
+      'the screensaver listens — try typing: davinci · hacktheplanet · zerocool · crashoverride\n' +
+      'or the konami code, here or over there: ↑↑↓↓←→←→BA',
+      'color:#2e7a8c;font-family:monospace;font-size:11px;'
+    );
+  } catch (_) {}
+
+  /* ---------- Konami code → party mode on the live screensaver ---------- */
+  /* (the screensaver page has its own handler — skip there) */
+  if (!document.getElementById('gl')) {
+    var KONAMI = ['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','KeyB','KeyA'];
+    var kPos = 0;
+    document.addEventListener('keydown', function (e) {
+      kPos = e.code === KONAMI[kPos] ? kPos + 1 : (e.code === KONAMI[0] ? 1 : 0);
+      if (kPos === KONAMI.length) {
+        kPos = 0;
+        var ov = document.createElement('div');
+        ov.style.cssText = 'position:fixed;inset:0;z-index:9998;display:flex;align-items:center;justify-content:center;' +
+          'background:#04090e;color:#59f3ff;font:700 clamp(1.2rem,5vw,2.4rem) Consolas,monospace;letter-spacing:.3em;' +
+          'text-shadow:0 0 30px #59f3ff;';
+        ov.textContent = 'H A C K   T H E   P L A N E T';
+        document.body.appendChild(ov);
+        setTimeout(function () { location.href = '/screensaver.html#party'; }, 1400);
+      }
+    });
+  }
+
   /* ---------- Backdrop layers (scanlines + city grid) ---------- */
   if (!REDUCED && document.body.getAttribute('data-fx') !== 'boot-only') {
     var grid = document.createElement('div');
