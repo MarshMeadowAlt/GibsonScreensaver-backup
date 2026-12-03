@@ -17,10 +17,11 @@ class GibsonDreamService : DreamService() {
         super.onAttachedToWindow()
         isInteractive = false
         isFullscreen = true
-        isScreenBright = false
+        isScreenBright = true
 
         glView = GLSurfaceView(this).apply {
             setEGLContextClientVersion(2)
+            setEGLConfigChooser(8, 8, 8, 0, 16, 0)
             setRenderer(GibsonRenderer(context))
             setOnClickListener { finish() }
         }

@@ -11,5 +11,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "GibsonScreensaver-Android"
+rootProject.name = "GibsonScreensaver"
 include(":app")
