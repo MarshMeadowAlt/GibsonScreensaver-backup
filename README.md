@@ -1,47 +1,69 @@
 # Gibson Screensaver
 
-> The supercomputer city from *Hackers* (1995) — preserved as a Windows screensaver.
+> The supercomputer city from *Hackers* (1995) — the preserved original Windows `.scr`, plus modern ports for Android, Android TV, Linux, and the web.
 
-![Platform](https://img.shields.io/badge/platform-Windows-blue)
-![Era](https://img.shields.io/badge/era-1995-00c8c8)
-![Status](https://img.shields.io/badge/status-preserved-orange)
-![Type](https://img.shields.io/badge/type-.scr%20screensaver-lightgrey)
+![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Android%20%7C%20Android%20TV%20%7C%20Linux%20%7C%20Web-00c8c8)
+![Status](https://img.shields.io/badge/status-actively%20maintained-brightgreen)
+![License](https://img.shields.io/badge/license-MIT%20(new%20ports)-green)
 
-If you've seen *Hackers*, you know the scene: the Gibson, a supercomputer whose file system is rendered as a city of translucent blue towers — scrolling columns of text rising out of a black circuit-board floor. It's one of the most iconic depictions of cyberspace ever put on film.
+If you've seen *Hackers*, you know the scene: the Gibson, a supercomputer whose filesystem is visualized as a luminous city of translucent towers covered in scrolling code, flown through like a neon metropolis.
 
-This repository preserves a rare freeware screensaver that recreates that fly-through on your desktop.
+This repository preserves the rare ~2005 freeware screensaver that recreated that fly-through — and reimplements it faithfully for modern platforms, using the actual textures extracted from the original binary.
 
-## Download
+## Contents
 
-The original project site is offline, so **[Releases](../../releases)** is now the home of this screensaver — grab `Gibson.scr` from the latest release there.
+| Folder | What |
+|---|---|
+| `original/` | The original `Gibson.Screen.Saver.scr` (~2005 freeware) + extracted resources |
+| `android/` | Android port — Daydream screensaver, live wallpaper, preview app, Android TV (Kotlin, OpenGL ES) |
+| `linux/` | Linux port — GLX/X11, xscreensaver-compatible (C, OpenGL 2.1) |
+| `web/` | Web port — single-page WebGL version, runs in any browser |
+| `docs/` | Reverse-engineering notes on the original binary |
 
-## Installation
+All three renderers share the same constants and nearly identical GLSL — each is a readable spec of the others.
 
-1. Download `Gibson.scr` from [Releases](../../releases).
-2. **Easiest:** right-click the file → **Install**. Windows opens Screen Saver Settings with it selected.
-3. **Manual:** copy the file to `C:\Windows\System32`, then open **Settings → Personalization → Lock screen → Screen saver** and pick it from the list.
+## Downloads
 
-## Compatibility
+- **Original Windows .scr**: grab it from the [`vnotavalable` release](../../releases/tag/vnotavalable), or from `original/` in this repo
+- **Android APK**: [latest release](../../releases)
+- **Linux**: `cd linux && make && ./gibson_screensaver` — see [`linux/README.md`](linux/README.md)
+- **Web**: `cd web && python -m http.server` → open `localhost:8000`
 
-This screensaver dates to the Windows 98/XP era. On modern Windows (10/11):
+### Installing the original on Windows
 
-- It generally still runs, since `.scr` files are just executables — but expect an old-school fixed resolution and no multi-monitor awareness.
-- If it misbehaves, try right-click → **Properties → Compatibility → Windows XP (Service Pack 3)**.
-- As with any vintage binary found on the internet, scan it before running.
+1. Right-click `Gibson.Screen.Saver.scr` → **Install**. Windows opens Screen Saver Settings with it selected.
+2. Manual: copy it to `C:\Windows\System32`, then **Settings → Personalization → Lock screen → Screen saver** and pick it from the list.
+
+It's a Windows XP-era binary — works on modern Windows but mileage may vary. Vintage binaries deserve a scan; this one is clean as far as we can tell.
+
+## Building the Android port
+
+```bash
+cd android
+./gradlew assembleDebug
+adb install app/build/outputs/apk/debug/app-debug.apk
+```
+
+| Platform | How to enable |
+|---|---|
+| Phone / tablet (screensaver) | Settings → Display → **Screen saver** → *Gibson Screensaver* |
+| Phone / tablet (wallpaper) | Long-press home → Wallpapers → Live wallpapers → *Gibson Screensaver* |
+| Android TV | Settings → **Screen saver**, or launch from the app row |
 
 ## Provenance
 
-**I did not make this.** This is a rare find that has all but vanished from the web — most original mirrors and forum attachments from the mid-2000s are long dead. It appears to be the *Gibson Screen Saver* released around 2005 under the name **Codon4**, but I can't confirm that.
+**I did not make the original screensaver and its author is unknown.** It circulated on download sites under the publisher name "Codon4" around 2005. The project site it used to live on is offline/unpublished, so this repo is now its home.
 
-**If you know who originally made this, or where it came from, please [open an issue](https://github.com/MarshMeadow/GibsonScreensaver/issues)** — I'd love to credit the author properly and document its history.
+- **If you know who made it, please [open an issue](../../issues)** — proper credit is the goal.
+- Other recreations of the same scene: [paulkiernan's Rust/wgpu rewrite](https://github.com/paulkiernan/gibson-screensaver) and jwz's [XScreenSaver "Gibson" hack](https://www.jwz.org/xscreensaver/).
 
-## Related Projects
+## Roadmap
 
-If you're looking for a modern, actively maintained take on the same idea:
-
-- **[XScreenSaver — "Gibson" hack](https://www.jwz.org/xscreensaver/)** — jwz's recreation, ships with XScreenSaver (Linux, macOS, Windows via ports)
-- **[paulkiernan/gibson-screensaver](https://github.com/paulkiernan/gibson-screensaver)** — a from-scratch Rust/wgpu rewrite with native hosts for macOS, Windows, Linux, and the web
+- [ ] Settings screen (speed, density, palette — the original had Reflections / Show FPS / Number of Pulses sliders)
+- [ ] Intersection turns / multi-lane camera paths
+- [ ] Da Vinci virus mode (towers going dark, one by one)
+- [ ] Optional CRT scanline pass
 
 ## Disclaimer
 
-This repo exists for **preservation and archival** of a piece of internet ephemera. It is not affiliated with or endorsed by the creators of *Hackers* (1995). All credit for the screensaver itself belongs to its unknown original author.
+This is a screensaver, nothing more — it is **not affiliated with, endorsed by, or connected to the makers of *Hackers* (1995)** in any way. The only relationship to the film is that the visuals are modeled after the Gibson scene in it. The new ports are MIT-licensed fan work; the original `.scr` belongs to its unknown author.

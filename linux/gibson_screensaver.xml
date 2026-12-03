@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<xscreensaver>
+  <screensaver _name="Gibson" _label="Gibson"
+    glx="gibson_screensaver --window-id"
+    _description="Fly through the translucent code-towers of the Gibson supercomputer from Hackers (1995)."/>
+</xscreensaver>
