@@ -2,10 +2,6 @@
 
 ---
 
-> **Backup/clone of [MarshMeadow/GibsonScreensaver](https://github.com/MarshMeadow/GibsonScreensaver)** — mirrored copy for archival; development happens on the original repo.
-
----
-
 # Gibson Screensaver Reborn
 
 > The supercomputer city from *Hackers* (1995) — the preserved original Windows `.scr`, plus **Gibson Screensaver Reborn**: modern ports for Android, Android TV, Linux, and the web.
